@@ -630,9 +630,6 @@ function init() {
   for (const b of document.querySelectorAll('.item-menu')) {
     b.addEventListener('click', () => mostrarPagina(b.dataset.pagina));
   }
-  for (const b of document.querySelectorAll('[data-link]')) {
-    b.addEventListener('click', () => chamar(window.dm.abrirLink(b.dataset.link)));
-  }
   $('btn-add-script').addEventListener('click', () => chamar(window.dm.importScript()));
   $('btn-add-dominio').addEventListener('click', async () => {
     const r = await chamar(window.dm.addDomain($('dominio-novo').value));

@@ -51,7 +51,6 @@ const GRANTS_GM = {
     if (typeof opts === 'string') opts = { text: opts };
     return __dmGM().notification(__dmT, opts || {});
   }`,
-  GM_openInTab: `function GM_openInTab(url) { return __dmGM().abrir(__dmT, String(url)); }`,
   GM_setClipboard: `function GM_setClipboard(texto) { return __dmGM().copiar(__dmT, String(texto)); }`,
   GM_registerMenuCommand: `function GM_registerMenuCommand(nome, fn) {
     var n = __dmGM().menu(__dmT, String(nome));
@@ -77,7 +76,7 @@ const NOME_GM = {
   GM_listValues: 'listValues', GM_addValueChangeListener: 'addValueChangeListener',
   GM_removeValueChangeListener: 'removeValueChangeListener', GM_log: 'log', GM_addStyle: 'addStyle',
   GM_addElement: 'addElement', GM_getResourceURL: 'getResourceUrl', GM_getResourceText: 'getResourceText',
-  GM_notification: 'notification', GM_openInTab: 'openInTab', GM_setClipboard: 'setClipboard',
+  GM_notification: 'notification', GM_setClipboard: 'setClipboard',
   GM_registerMenuCommand: 'registerMenuCommand', GM_unregisterMenuCommand: 'unregisterMenuCommand',
   GM_xmlhttpRequest: 'xmlHttpRequest',
 };
@@ -371,19 +370,6 @@ class ScriptManager {
   notification(token, opts) {
     this.exigir(token, 'GM_notification');
     return { ok: true, title: opts.title || '', text: opts.text || '' };
-  }
-
-  // GM_openInTab: devolve a URL validada; quem abre é o processo principal (navegador do sistema).
-  abrirUrl(token, url) {
-    this.exigir(token, 'GM_openInTab');
-    let u;
-    try {
-      u = new URL(String(url));
-    } catch {
-      throw new Error('URL inválida');
-    }
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('GM_openInTab aceita só http e https');
-    return u.href;
   }
 
   // ---- comandos de menu (GM_registerMenuCommand), por aba ----

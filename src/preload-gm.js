@@ -20,6 +20,5 @@ contextBridge.exposeInMainWorld('__dmGM', {
   menuRemover: (t, id) => sincrono('gm:menuRemover', t, id),
   xhr: (t, opts) => ipcRenderer.invoke('gm:xhr', t, opts),
   notification: (t, opts) => ipcRenderer.invoke('gm:notification', t, opts),
-  abrir: (t, url) => ipcRenderer.invoke('gm:abrir', t, url),
   copiar: (t, texto) => ipcRenderer.invoke('gm:copiar', t, texto),
 });

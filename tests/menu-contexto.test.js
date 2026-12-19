@@ -10,7 +10,6 @@ const acoes = () => {
   return {
     chamadas,
     substituirPalavra: f('substituirPalavra'),
-    abrirLink: f('abrirLink'),
     copiarTexto: f('copiarTexto'),
     copiarImagem: f('copiarImagem'),
     salvarImagem: f('salvarImagem'),
@@ -46,13 +45,12 @@ test('palavra errada: sugestões antes dos itens de edição', () => {
   assert.deepEqual(a.chamadas, [['substituirPalavra', 'asa']]);
 });
 
-test('link http(s): abrir no navegador e copiar; outros esquemas são ignorados', () => {
+test('link http(s): só copiar o endereço, sem abrir no navegador', () => {
   const a = acoes();
   const m = montarModelo({ linkURL: 'https://exemplo.com/x' }, a);
-  assert.deepEqual(rotulos(m).slice(0, 2), ['Abrir link no navegador', 'Copiar endereço do link']);
+  assert.deepEqual(rotulos(m), ['Copiar endereço do link']);
   m[0].click();
-  assert.deepEqual(a.chamadas, [['abrirLink', 'https://exemplo.com/x']]);
-  assert.ok(!rotulos(montarModelo({ linkURL: 'javascript:alert(1)' }, acoes())).includes('Abrir link no navegador'));
+  assert.deepEqual(a.chamadas, [['copiarTexto', 'https://exemplo.com/x']]);
 });
 
 test('clique em área vazia ainda mostra um menu e não termina em separador', () => {

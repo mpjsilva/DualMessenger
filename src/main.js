@@ -10,7 +10,6 @@ const {
   session,
   ipcMain,
   dialog,
-  shell,
   Menu,
   nativeTheme,
   clipboard,
@@ -25,7 +24,6 @@ const { criarInstalador } = require('./transcricao-instalar');
 const { ARQUIVO_ICONE, iconeDoApp } = require('./recursos');
 const { moverAba } = require('./abas');
 const { integrarSistema, ID_APP } = require('./sistema-linux');
-const { linkPermitido } = require('./links');
 const { SERVICOS_COM_LISTA, scriptLerLista, scriptAbrirConversa } = require('./conversas');
 const { montarModelo } = require('./menu-contexto');
 const { criarAtualizador } = require('./atualizador');
@@ -205,20 +203,21 @@ async function openAccount(accountId, selecionar = true) {
   // Diagnóstico: com DM_DEVTOOLS=1 cada conta abre o DevTools (para inspecionar o HTML das mensagens).
   if (process.env.DM_DEVTOOLS) wc.openDevTools({ mode: 'detach' });
   wc.on('before-input-event', (event, input) => atalhoDaTecla(event, input));
+  // Só o próprio serviço: a aba não navega para outros sites, nem por link nem por redirecionamento.
+  // Pop-ups do serviço (ex.: login, ligação) ficam na mesma conta; os demais são bloqueados.
   wc.setWindowOpenHandler(({ url }) => {
-    // Pop-ups do próprio serviço (ex.: login, ligação) ficam na mesma conta.
-    if (sameDomain(url, service.domain)) {
-      openPopupInSameAccount(acc, url);
-    } else if (/^https?:/.test(url)) {
-      shell.openExternal(url);
-    }
+    if (sameDomain(url, service.domain)) openPopupInSameAccount(acc, url);
     return { action: 'deny' };
   });
+  const soDoServico = (event, url) => {
+    if (!sameDomain(url, service.domain)) event.preventDefault();
+  };
+  wc.on('will-navigate', soDoServico);
+  wc.on('will-redirect', soDoServico);
   // Botão direito: Copiar, Colar, Copiar imagem, links e correção ortográfica.
   wc.on('context-menu', (_event, params) => {
     const modelo = montarModelo(params, {
       substituirPalavra: (palavra) => wc.replaceMisspelling(palavra),
-      abrirLink: (url) => shell.openExternal(url),
       copiarTexto: (texto) => clipboard.writeText(texto),
       copiarImagem: (x, y) => wc.copyImageAt(x, y),
       salvarImagem: (url) => wc.downloadURL(url),
@@ -474,11 +473,6 @@ function registerIpc() {
     if (!jaAberta) await esperarCarregamento(entry.view.webContents);
     const r = await entry.view.webContents.executeJavaScript(scriptAbrirConversa(acc.service, f.nome));
     if (r !== 'ok') throw new Error('conversa não está na lista carregada (role a lista e tente de novo)');
-  });
-  // Links da tela Créditos: só os da lista permitida, abertos no navegador do sistema.
-  handle('link:abrir', (url) => {
-    if (!linkPermitido(url)) throw new Error('endereço não permitido');
-    return shell.openExternal(url);
   });
   // Botão "Preparar" em Opções › Transcrição. Roda em segundo plano; o progresso vai pelo snapshot.
   // Opções › Transcrição: liga/desliga a transcrição automática e a de vídeos. Vale já nas abas abertas.

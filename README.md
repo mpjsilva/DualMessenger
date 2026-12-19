@@ -169,7 +169,7 @@ WHISPER_BIN=... MODELO=... AUDIO=... node tests/smoke-transcricao.js   # WAV 16 
 - `GM_addValueChangeListener` avisa só alterações feitas na própria página; as outras páginas não recebem o aviso.
 - `@connect` é conferido quando o script declara algum; sem ele, `GM_xmlhttpRequest` aceita qualquer http(s). `@connect self` não é reconhecido.
 - Os `@require` e `@resource` ficam em cache em `userscripts/cache` e não são baixados de novo sozinhos; apague o arquivo da pasta para forçar a atualização.
-- Os comandos de menu aparecem só para a aba da frente, e `GM_openInTab` abre no navegador do sistema, não em uma aba do app.
+- Os comandos de menu aparecem só para a aba da frente. `GM_openInTab` não existe: o app não abre outros sites, só WhatsApp e Telegram.
 
 ## Agradecimentos
 

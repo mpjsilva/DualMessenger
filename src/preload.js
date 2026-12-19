@@ -20,7 +20,6 @@ contextBridge.exposeInMainWorld('dm', {
   removeFavorite: (id) => call('fav:remove', id),
   openFavorite: (id) => call('fav:open', id),
   moveFavorite: (id, destino) => call('fav:move', id, destino),
-  abrirLink: (url) => call('link:abrir', url),
   menuAba: (id) => call('tab:menu', id),
   renameAccount: (id, nome) => call('account:rename', id, nome),
   setTheme: (tema) => call('tema:set', tema),

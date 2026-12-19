@@ -1,6 +1,8 @@
 {
   "name": "dual-messenger-app",
   "productName": "Dual Messenger",
+  "desktopName": "local.dualmessenger.app.desktop",
+  "license": "GPL-3.0-only",
   "version": "0.1.24",
   "description": "Vários WhatsApp Web e Telegram Web em abas isoladas, com transcrição local de mensagens de voz e userscripts.",
   "main": "src/main.js",
@@ -33,6 +35,8 @@
       ],
       "category": "Network;InstantMessaging",
       "icon": "assets/icone.png",
+      "syncDesktopName": true,
+      "synopsis": "WhatsApp Web e Telegram Web em abas isoladas",
       "desktop": {
         "entry": {
           "StartupWMClass": "local.dualmessenger.app"
@@ -78,7 +82,7 @@
     ]
   },
   "devDependencies": {
-    "electron": "45.3.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1"
   },
   "dependencies": {

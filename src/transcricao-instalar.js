@@ -117,10 +117,23 @@ function rodar(cmd, args, { cwd, aoLinha } = {}) {
     proc.stderr.on('data', ler);
     proc.on('error', (err) => reject(new Error(`${cmd} não pôde ser executado (${err.code || err.message})`)));
     proc.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`${cmd} falhou (código ${code})${ultima ? `: ${ultima.slice(-200)}` : ''}`));
+      if (code === 0) return resolve();
+      const erro = new Error(`${cmd} falhou (código ${code})${ultima ? `: ${ultima.slice(-200)}` : ''}`);
+      erro.code = code;
+      erro.ultima = ultima;
+      reject(erro);
     });
   });
+}
+
+// Texto para quando a instalação das ferramentas falha. O pkexec sai com 126 quando a senha não é dada
+// ou o pedido é cancelado; qualquer outra falha (dnf sem pacote, rede, etc.) mostra o motivo real.
+function mensagemFalhaFerramentas(erro, pacotes) {
+  if (erro && erro.code === 126) return 'a instalação das ferramentas foi cancelada ou não tem permissão';
+  const motivo = (erro && erro.ultima) || (erro && erro.message) || 'erro desconhecido';
+  // No Fedora, o ffmpeg só existe com o repositório RPM Fusion ativo.
+  const dica = pacotes.includes('ffmpeg') && /ffmpeg/i.test(motivo) ? ' (no Fedora, o ffmpeg vem do RPM Fusion: ative-o e tente de novo)' : '';
+  return `a instalação das ferramentas falhou: ${motivo}${dica}`;
 }
 
 // Baixa o modelo para um arquivo temporário e só então dá o nome final (download pela metade não conta).
@@ -238,8 +251,8 @@ function criarInstalador({ dataDir, appDir, plataforma = process.platform, fonte
     aoEtapa({ etapa: 'ferramentas', texto: 'Instalando ferramentas do sistema…' });
     try {
       await rodar('pkexec', ['dnf', 'install', '-y', ...pacotes], { aoLinha: (t) => aoEtapa({ texto: t }) });
-    } catch {
-      throw new Error('a instalação das ferramentas foi cancelada ou não tem permissão');
+    } catch (erro) {
+      throw new Error(mensagemFalhaFerramentas(erro, pacotes));
     }
     if (ferramentasFaltando().length) throw new Error('as ferramentas não ficaram disponíveis; reinicie o app');
   }
@@ -323,4 +336,4 @@ function criarInstalador({ dataDir, appDir, plataforma = process.platform, fonte
   return { estado, instalar, ferramentasFaltando };
 }
 
-module.exports = { criarInstalador, caminhos, baixarModelo, baixarVerificado, vcRuntimeInstalado, FONTES_WINDOWS };
+module.exports = { criarInstalador, caminhos, baixarModelo, baixarVerificado, vcRuntimeInstalado, FONTES_WINDOWS, mensagemFalhaFerramentas };
