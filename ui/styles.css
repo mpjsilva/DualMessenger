@@ -408,7 +408,7 @@ html.menu-aberto, html.menu-aberto body { background: transparent !important; }
   min-width: 150px;
   padding: 4px;
   z-index: 10;
-  background: var(--vidro-forte);
+  background: var(--vidro);
   border: 1px solid var(--vidro-borda);
   border-radius: 18px;
   box-shadow: var(--sombra-alta);

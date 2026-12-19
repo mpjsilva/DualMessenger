@@ -684,6 +684,11 @@ app.whenReady().then(async () => {
   aplicarTemaNasContas();
   // Pop-ups temporários da sessão anterior não devem voltar.
   state.accounts = state.accounts.filter((a) => !a.transient);
+  // Contas de serviços que o app não usa mais (versões antigas) saem do estado salvo.
+  state.accounts = state.accounts.filter((a) => SERVICES[a.service]);
+  const idsValidos = new Set(state.accounts.map((a) => a.id));
+  state.openTabs = (state.openTabs || []).filter((id) => idsValidos.has(id));
+  state.favoritas = state.favoritas.filter((f) => SERVICES[f.service]);
 
   Object.assign(prefs, readJson(arquivoPrefs(), {}));
   registerIpc();
