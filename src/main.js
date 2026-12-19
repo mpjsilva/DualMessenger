@@ -33,6 +33,8 @@ const PAGINA_WHATSAPP = fs.readFileSync(path.join(__dirname, 'pagina-whatsapp.js
 const PAGINA_TELEGRAM = fs.readFileSync(path.join(__dirname, 'pagina-telegram.js'), 'utf8');
 // Clique numa notificação da página: traz a janela e abre a conta que a mandou.
 const PAGINA_NOTIFICACAO = fs.readFileSync(path.join(__dirname, 'pagina-notificacao.js'), 'utf8');
+// Transparência mínima: só os fundos raiz da página. As bolhas e os painéis continuam com fundo próprio.
+const CSS_PAGINA_TRANSPARENTE = 'html, body, #app, #root { background: transparent !important; }';
 // Sites que podem pedir transcrição pela ponte (ver src/preload-transcricao.js).
 const ORIGENS_TRANSCRICAO = ['https://web.whatsapp.com/', 'https://web.telegram.org/'];
 
@@ -195,6 +197,7 @@ async function openAccount(accountId, selecionar = true) {
   const view = new WebContentsView({
     webPreferences: { session: ses, sandbox: true, contextIsolation: true, backgroundThrottling: false },
   });
+  view.setBackgroundColor('#00000000');
 
   const entry = { view, title: acc.name, badge: 0 };
   tabs.set(accountId, entry);
@@ -237,6 +240,7 @@ async function openAccount(accountId, selecionar = true) {
   // A cada carregamento completo da página, injeta os userscripts que combinam com a URL.
   wc.on('dom-ready', () => {
     scripts.injetar(wc).catch(() => {});
+    wc.insertCSS(CSS_PAGINA_TRANSPARENTE).catch(() => {});
     if (acc.service === 'whatsapp') wc.executeJavaScript(PAGINA_WHATSAPP).catch(() => {});
     if (acc.service === 'telegram') wc.executeJavaScript(PAGINA_TELEGRAM).catch(() => {});
     wc.executeJavaScript(PAGINA_NOTIFICACAO).catch(() => {});
