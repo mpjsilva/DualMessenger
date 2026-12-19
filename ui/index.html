@@ -197,6 +197,7 @@
               <li>Toque em <kbd>+</kbd> e escolha WhatsApp ou Telegram. Cada conta tem login e dados próprios.</li>
               <li>Clique na aba para trocar de conta. O <kbd>×</kbd> fecha a aba; a conta continua salva e volta pelo <kbd>+</kbd>, em <strong>Contas salvas</strong>.</li>
               <li>Ao abrir o app, as contas que estavam abertas voltam sozinhas.</li>
+              <li>O app só abre WhatsApp e Telegram. Links para outros sites não abrem dentro dele; o menu do clique direito copia o endereço.</li>
             </ul>
           </section>
           <section class="bloco">
@@ -204,6 +205,7 @@
             <ul>
               <li><kbd>Ctrl</kbd> + <kbd>Tab</kbd> e <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> trocam de aba.</li>
               <li><kbd>Ctrl</kbd> + <kbd>1</kbd> a <kbd>9</kbd> vão direto para a aba de mesmo número.</li>
+              <li><kbd>Ctrl</kbd> + <kbd>R</kbd> recarrega a aba da frente.</li>
               <li><kbd>Esc</kbd> fecha Opções.</li>
             </ul>
           </section>
@@ -219,6 +221,7 @@
             <h3>Transcrição de áudios</h3>
             <ul>
               <li>Em <strong>Opções › Transcrição</strong>, toque em <strong>Preparar</strong> uma vez. O app instala o que falta (pede a senha do sistema) e baixa o modelo de voz, de 487 MB.</li>
+              <li>No Windows, o <strong>Preparar</strong> baixa os programas prontos, sem compilar nada.</li>
               <li>Depois, cada mensagem de voz do WhatsApp e do Telegram ganha o botão <strong>Transcrever</strong>. A transcrição roda no seu computador; o áudio não sai daqui.</li>
               <li>Enquanto transcreve, o texto aparece aos poucos, a cada 15 segundos de áudio já transcritos.</li>
               <li>No Telegram, o Transcrever toca a mensagem por um instante para carregar o áudio e pausa logo em seguida. Se o áudio demorar, aguarde: o app espera até 30 segundos.</li>
@@ -229,12 +232,13 @@
             <ul>
               <li>Em <strong>Opções › Userscripts</strong>, importe arquivos .user.js, inclusive os exportados do Tampermonkey.</li>
               <li>Cada script roda nas contas cujo endereço combina com <code>@match</code>. Use <strong>Ativar</strong> e <strong>Desativar</strong> para ligar e desligar; <strong>Remover</strong> apaga o script.</li>
+              <li>Scripts não podem abrir outros sites: <code>GM_openInTab</code> não existe no app.</li>
             </ul>
           </section>
           <section class="bloco">
             <h3>Aparência e nomes</h3>
             <ul>
-              <li>Em <strong>Opções › Aparência</strong>, escolha Automático (segue o sistema), Claro ou Escuro.</li>
+              <li>Em <strong>Opções › Aparência</strong>, escolha Automático (segue o sistema), Claro ou Escuro. O botão lua/sol da barra alterna entre claro e escuro.</li>
               <li>Em <strong>Opções › Contas</strong>, <strong>Renomear</strong> muda só o nome na barra.</li>
             </ul>
           </section>
