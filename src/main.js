@@ -627,7 +627,8 @@ function createWindow() {
     height: 820,
     title: 'Dual Messenger',
     icon: iconeDoApp(),
-    backgroundColor: '#121212',
+    // Janela transparente: com a barra compacta, o que está atrás do app aparece nela.
+    transparent: true,
   });
 
   uiView = new WebContentsView({

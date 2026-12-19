@@ -223,6 +223,7 @@ function renderAbas() {
   });
   animarReordenacao(barra, antes);
   $('vazio').classList.toggle('hidden', estado.openTabs.length > 0);
+  document.documentElement.classList.toggle('com-abas', estado.openTabs.length > 0);
 }
 
 // Abre ou fecha o menu e avisa o processo principal para expandir a barra.
