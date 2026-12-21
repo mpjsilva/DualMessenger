@@ -123,10 +123,6 @@ body {
 /* Com o menu aberto, a barra precisa ser transparente sobre a página. */
 html.menu-aberto, html.menu-aberto body { background: transparent !important; }
 
-/* Barra compacta com abas: fundo transparente, para a janela atrás aparecer por trás da barra.
-   Sem abas (estado vazio) ou com o painel aberto, a interface continua com o fundo sólido. */
-html.compacto.com-abas, html.compacto.com-abas body { background: transparent !important; }
-
 .hidden { display: none !important; }
 
 .icone {
