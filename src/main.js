@@ -200,9 +200,14 @@ async function openAccount(accountId, selecionar = true) {
   tabs.set(accountId, entry);
 
   const wc = view.webContents;
+  wc.setZoomFactor(prefs.zoom || 1);
   // Diagnóstico: com DM_DEVTOOLS=1 cada conta abre o DevTools (para inspecionar o HTML das mensagens).
   if (process.env.DM_DEVTOOLS) wc.openDevTools({ mode: 'detach' });
   wc.on('before-input-event', (event, input) => atalhoDaTecla(event, input));
+  wc.on('console-message', (evento) => {
+    if (evento.message === '__DM_ZOOM__+') aplicarZoom(prefs.zoom + ZOOM_PASSO);
+    else if (evento.message === '__DM_ZOOM__-') aplicarZoom(prefs.zoom - ZOOM_PASSO);
+  });
   // Só o próprio serviço: a aba não navega para outros sites, nem por link nem por redirecionamento.
   // Pop-ups do serviço (ex.: login, ligação) ficam na mesma conta; os demais são bloqueados.
   wc.setWindowOpenHandler(({ url }) => {
@@ -237,6 +242,7 @@ async function openAccount(accountId, selecionar = true) {
   // A cada carregamento completo da página, injeta os userscripts que combinam com a URL.
   wc.on('dom-ready', () => {
     scripts.injetar(wc).catch(() => {});
+    wc.executeJavaScript(PAGINA_ZOOM_RODA).catch(() => {});
     if (acc.service === 'whatsapp') wc.executeJavaScript(PAGINA_WHATSAPP).catch(() => {});
     if (acc.service === 'telegram') wc.executeJavaScript(PAGINA_TELEGRAM).catch(() => {});
     wc.executeJavaScript(PAGINA_NOTIFICACAO).catch(() => {});
@@ -273,6 +279,7 @@ function atalhoDaTecla(event, input) {
     if (entry) entry.view.webContents.reload();
     return;
   }
+  if (acao.tipo === 'zoom') return aplicarZoom(prefs.zoom + acao.passo * ZOOM_PASSO);
   const atual = state.openTabs.indexOf(activeId);
   const indice = proximoIndice(atual, state.openTabs.length, acao.tipo === 'proxima' ? 1 : -1);
   if (indice >= 0) selectTab(state.openTabs[indice]);
@@ -581,7 +588,31 @@ let saindo = false;
 let tray = null;
 let atualizador = null;
 const arquivoPrefs = () => path.join(app.getPath('userData'), 'preferencias.json');
-const prefs = { fecharParaBandeja: true, transcricaoAuto: false, transcricaoVideos: true };
+const prefs = { fecharParaBandeja: true, transcricaoAuto: false, transcricaoVideos: true, zoom: 1 };
+// Zoom das páginas das contas (acessibilidade): Ctrl + "+"/"-" ou Ctrl + rolagem.
+const ZOOM_MIN = 0.5, ZOOM_MAX = 2.5, ZOOM_PASSO = 0.1;
+// Script que fica na página: Ctrl + rolagem vira um aviso no console, lido pelo app (evita a ampliação nativa).
+// Limitado a um passo a cada 150 ms, para o trackpad não disparar vários zooms de uma vez.
+const PAGINA_ZOOM_RODA = `(() => {
+  if (window.__dmZoom) return;
+  window.__dmZoom = true;
+  let ultimo = 0;
+  window.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const agora = Date.now();
+    if (agora - ultimo < 150) return;
+    ultimo = agora;
+    console.log('__DM_ZOOM__' + (e.deltaY < 0 ? '+' : '-'));
+  }, { passive: false, capture: true });
+})();`;
+
+function aplicarZoom(fator) {
+  const novo = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(fator * 10) / 10));
+  prefs.zoom = novo;
+  for (const entry of tabs.values()) entry.view.webContents.setZoomFactor(novo);
+  salvarPrefs();
+}
 const opcoesTranscricao = () => ({ auto: prefs.transcricaoAuto, videos: prefs.transcricaoVideos });
 function salvarPrefs() {
   try { writeJsonAtomic(arquivoPrefs(), prefs); } catch (err) { console.warn('prefs:', err.message); }
