@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.2.9** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.10** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -58,15 +58,15 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.2.9.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.10.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.2.9.AppImage
-./DualMessenger-0.2.9.AppImage
+chmod +x DualMessenger-0.2.10.AppImage
+./DualMessenger-0.2.10.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.9.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.10.AppImage --appimage-extract-and-run`.
 
 ### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
 
@@ -74,17 +74,17 @@ Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenge
 
 ```bash
 # Fedora, RHEL e derivados
-sudo dnf install ./DualMessenger-0.2.9.rpm
+sudo dnf install ./DualMessenger-0.2.10.rpm
 
 # Debian, Ubuntu e derivados
-sudo apt install ./DualMessenger-0.2.9.deb
+sudo apt install ./DualMessenger-0.2.10.deb
 ```
 
 O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-> A release 0.2.9 ainda não traz o instalador do Windows. Use a release anterior que o trouxe, ou gere o instalador com `npm run dist:win:docker` (veja [Para desenvolvedores](#para-desenvolvedores)).
+> A release 0.2.10 ainda não traz o instalador do Windows. Use a release anterior que o trouxe, ou gere o instalador com `npm run dist:win:docker` (veja [Para desenvolvedores](#para-desenvolvedores)).
 
 Quando o instalador vier na release, o procedimento é este: baixe o `.exe`, confira o SHA-256 e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 

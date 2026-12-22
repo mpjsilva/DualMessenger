@@ -3,7 +3,7 @@
   "productName": "Dual Messenger",
   "desktopName": "local.dualmessenger.app.desktop",
   "license": "GPL-3.0-only",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Vários WhatsApp Web e Telegram Web em abas isoladas, com transcrição local de mensagens de voz e userscripts.",
   "main": "src/main.js",
   "author": "mpjsilva",
