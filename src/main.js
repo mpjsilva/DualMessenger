@@ -719,7 +719,7 @@ app.whenReady().then(async () => {
   state.accounts = state.accounts.filter((a) => SERVICES[a.service]);
   const idsValidos = new Set(state.accounts.map((a) => a.id));
   state.openTabs = (state.openTabs || []).filter((id) => idsValidos.has(id));
-  state.favoritas = state.favoritas.filter((f) => SERVICES[f.service]);
+  state.favoritas = state.favoritas.filter((f) => idsValidos.has(f.accountId));
 
   Object.assign(prefs, readJson(arquivoPrefs(), {}));
   registerIpc();
