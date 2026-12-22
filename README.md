@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.2.11** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.12** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -41,7 +41,7 @@ Versão atual: **0.2.11** · [Releases](https://github.com/mpjsilva/DualMessenge
 E mais:
 - **Tema claro, escuro ou automático**, em **Opções › Aparência** ou pelo botão lua/sol da barra. O tema vale também para as páginas das contas, via `nativeTheme` do Electron.
 - **Zoom das conversas**: em **Opções › Acessibilidade**, com Ctrl + rolagem ou com Ctrl + `+` e Ctrl + `-`.
-- **Notificações**: clicar numa notificação de WhatsApp ou Telegram traz a janela para frente e seleciona a conta que a enviou.
+- **Notificações**: as contas que não estão em uso avisam das mensagens novas, também com a janela na bandeja. Clicar na notificação traz a janela para frente e seleciona a conta que a enviou.
 - **Manual no próprio app**, em **Opções › Manual**, e **Créditos** com as licenças de cada componente.
 - **Ícone no menu de aplicativos (Linux)**: ao abrir, o app grava o ícone e um atalho em `~/.local/share`. No Windows, a instalação cria o atalho do menu Iniciar.
 - **Navegação só do WhatsApp e do Telegram**: o app não abre outros sites. Links para fora ficam bloqueados; o menu de contexto copia o endereço.
@@ -59,15 +59,15 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.2.11.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.12.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.2.11.AppImage
-./DualMessenger-0.2.11.AppImage
+chmod +x DualMessenger-0.2.12.AppImage
+./DualMessenger-0.2.12.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.11.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.12.AppImage --appimage-extract-and-run`.
 
 ### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
 
@@ -75,17 +75,17 @@ Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenge
 
 ```bash
 # Fedora, RHEL e derivados
-sudo dnf install ./DualMessenger-0.2.11.rpm
+sudo dnf install ./DualMessenger-0.2.12.rpm
 
 # Debian, Ubuntu e derivados
-sudo apt install ./DualMessenger-0.2.11.deb
+sudo apt install ./DualMessenger-0.2.12.deb
 ```
 
 O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-Baixe `DualMessenger-Setup-0.2.11.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.12.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -149,7 +149,7 @@ npm start
 - `src/transcricao*.js`, `src/pagina-whatsapp.js`, `src/pagina-telegram.js`, `src/preload-transcricao.js`: transcrição local.
 - `src/atalhos.js`: atalhos de teclado das abas (Ctrl+Tab, Ctrl+1…9, Ctrl+R) e do zoom.
 - `src/abas.js`: reordenação das abas (`moverAba`), testada em `tests/abas.test.js`.
-- `src/pagina-notificacao.js`: troca `Notification` na página para avisar o app quando uma notificação é clicada.
+- `src/preload-notificacao.js`: roda antes dos scripts do site e troca a forma como a página notifica, para que toda notificação apareça no sistema e o clique abra a conta.
 - `ui/app.js`: arrastar e prévia das abas e dos destaques (`atualizarPrevia`, `animarReordenacao`); a barra inteira recebe o arrasto.
 - `src/store.js`: JSON com escrita atômica.
 - `ui/`: barra de abas e Opções, em HTML, CSS e JavaScript puros.
@@ -181,7 +181,8 @@ WHISPER_BIN=... MODELO=... AUDIO=... node tests/smoke-transcricao.js   # WAV 16 
 - O instalador do **Preparar** no Linux conhece só o `dnf`. Em outras distribuições, a instalação das ferramentas é manual. No Windows, o whisper.cpp fica na versão 1.8.2, a última com binário pronto.
 - No Linux, o ícone no GNOME (dock, Alt+Tab, Atividades) não foi testado numa área de trabalho real.
 - No Windows, o instalador e a transcrição ainda não foram testados numa máquina Windows real. O instalador não é assinado digitalmente, então o SmartScreen avisa na primeira execução.
-- O aviso de clique em notificação cobre as notificações criadas pela página. Notificações enviadas por service worker (push em segundo plano) não passam por ele.
+- As notificações dependem de o app estar aberto (a bandeja conta). O push em segundo plano não funciona no Electron, e o Telegram o mostra como indisponível.
+- Ler a mensagem no celular não fecha a notificação do Telegram no computador.
 - O tema das contas depende de cada site seguir o modo claro/escuro do sistema. No Electron isso foi verificado; nas contas, o resultado depende do site.
 - A arrastar com prévia e a animação foram testados por lógica e build; o gesto na janela ainda deve ser conferido em cada versão.
 - Userscripts: os scripts são injetados quando a página termina de carregar; o `@run-at` é ignorado.

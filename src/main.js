@@ -31,8 +31,6 @@ const { criarAtualizador } = require('./atualizador');
 // Script que põe o botão "Transcrever" nas mensagens de voz (roda na página do WhatsApp).
 const PAGINA_WHATSAPP = fs.readFileSync(path.join(__dirname, 'pagina-whatsapp.js'), 'utf8');
 const PAGINA_TELEGRAM = fs.readFileSync(path.join(__dirname, 'pagina-telegram.js'), 'utf8');
-// Clique numa notificação da página: traz a janela e abre a conta que a mandou.
-const PAGINA_NOTIFICACAO = fs.readFileSync(path.join(__dirname, 'pagina-notificacao.js'), 'utf8');
 // Sites que podem pedir transcrição pela ponte (ver src/preload-transcricao.js).
 const ORIGENS_TRANSCRICAO = ['https://web.whatsapp.com/', 'https://web.telegram.org/'];
 
@@ -174,6 +172,8 @@ function configureSession(ses) {
     ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-gm.js') });
     // Ponte da transcrição (só age dentro de WhatsApp e Telegram).
     ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-transcricao.js') });
+    // Notificações da página: clique, tag e service worker (só age dentro de WhatsApp e Telegram).
+    ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-notificacao.js') });
     sessoesComGM.add(ses);
   }
   ses.setPermissionRequestHandler((_wc, permission, callback) => {
@@ -194,7 +194,8 @@ async function openAccount(accountId, selecionar = true) {
   configureSession(ses);
 
   const view = new WebContentsView({
-    webPreferences: { session: ses, sandbox: true, contextIsolation: true, backgroundThrottling: false },
+    // focusOnNavigation: uma conta de trás que recarrega não pode tomar o foco da conta da frente.
+    webPreferences: { session: ses, sandbox: true, contextIsolation: true, backgroundThrottling: false, focusOnNavigation: false },
   });
 
   const entry = { view, title: acc.name, badge: 0 };
@@ -246,7 +247,6 @@ async function openAccount(accountId, selecionar = true) {
     wc.executeJavaScript(PAGINA_ZOOM_RODA).catch(() => {});
     if (acc.service === 'whatsapp') wc.executeJavaScript(PAGINA_WHATSAPP).catch(() => {});
     if (acc.service === 'telegram') wc.executeJavaScript(PAGINA_TELEGRAM).catch(() => {});
-    wc.executeJavaScript(PAGINA_NOTIFICACAO).catch(() => {});
   });
   wc.loadURL(service.url).catch(() => {});
   if (!win.contentView.children.includes(view)) win.contentView.addChildView(view);
@@ -300,6 +300,16 @@ async function lerListaDaFrente() {
   }
 }
 
+// O foco do teclado acompanha a conta da frente. Sem isso, a conta que ficou atrás continua se achando
+// em uso: recebe o que é digitado, e o site não notifica as mensagens dela.
+function focarFrente() {
+  const entry = activeId && tabs.get(activeId);
+  if (!entry || !win || panelOpen || menuOpen) return;
+  win.removeListener('focus', focarFrente);
+  if (win.isFocused()) entry.view.webContents.focus();
+  else win.once('focus', focarFrente); // não rouba o teclado de outra janela: espera o app voltar
+}
+
 function selectTab(accountId) {
   const next = tabs.get(accountId);
   if (!next) return;
@@ -313,6 +323,7 @@ function selectTab(accountId) {
   activeId = accountId;
   bringUiToFront();
   layout();
+  focarFrente();
   broadcast();
 }
 
@@ -392,8 +403,8 @@ function registerIpc() {
   handle('account:delete', (id) => deleteAccount(id));
   handle('tab:select', (id) => selectTab(id));
   handle('tab:close', (id) => closeTab(id));
-  // A página avisa (pela ponte preload-transcricao.js) que uma notificação foi clicada.
-  ipcMain.on('conta:focar', (e) => {
+  // A página avisa (pela ponte preload-notificacao.js) que uma notificação foi clicada.
+  ipcMain.on('conta:focar', (e, conversa) => {
     const id = [...tabs.keys()].find((k) => tabs.get(k).view.webContents.id === e.sender.id);
     if (!id || !win) return;
     if (win.isMinimized()) win.restore();
@@ -402,6 +413,10 @@ function registerIpc() {
     panelOpen = false;
     listaFrente = null;
     selectTab(id);
+    // Só vem com o nome da conversa quando o próprio site não tem como abri-la.
+    if (typeof conversa === 'string' && conversa) {
+      e.sender.executeJavaScript(scriptAbrirConversa(accountById(id).service, conversa.slice(0, 200))).catch(() => {});
+    }
   });
   handle('tab:move', (id, destino) => {
     state.openTabs = moverAba(state.openTabs, id, destino);
@@ -411,12 +426,14 @@ function registerIpc() {
   handle('menu:set', (open) => {
     menuOpen = !!open;
     layout();
+    focarFrente();
   });
   handle('panel:set', async (open) => {
     panelOpen = !!open;
     if (panelOpen) await lerListaDaFrente();
     else listaFrente = null;
     layout();
+    focarFrente();
     broadcast();
   });
   handle('tema:set', (tema) => {
