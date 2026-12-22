@@ -2,7 +2,7 @@
 
 // Canais IPC da API GM_* (usados pela ponte de src/preload-gm.js).
 // Quem valida token e @grant é o motor (src/motor.js).
-const { ipcMain, Notification, shell, clipboard } = require('electron');
+const { ipcMain, Notification, clipboard } = require('electron');
 const { iconeDoApp } = require('./recursos');
 
 function registerGmIpc(scripts, { aoMudar = () => {} } = {}) {
@@ -29,10 +29,6 @@ function registerGmIpc(scripts, { aoMudar = () => {} } = {}) {
   });
 
   ipcMain.handle('gm:xhr', (_e, t, opts) => scripts.xhr(t, opts));
-  ipcMain.handle('gm:abrir', (_e, t, url) => {
-    shell.openExternal(scripts.abrirUrl(t, url));
-    return { ok: true };
-  });
   ipcMain.handle('gm:copiar', (_e, t, texto) => {
     scripts.exigir(t, 'GM_setClipboard');
     clipboard.writeText(String(texto));

@@ -521,6 +521,15 @@ function renderContas() {
 }
 
 // Opções › Transcrição: mostra o estado e o progresso da preparação (vem do processo principal).
+// Opções › Acessibilidade: valor do zoom e botões, travados nos limites.
+function renderZoom() {
+  const { valor, min, max } = estado.zoom;
+  $('zoom-valor').textContent = `${Math.round(valor * 100)}%`;
+  $('btn-zoom-menos').disabled = valor <= min;
+  $('btn-zoom-mais').disabled = valor >= max;
+  $('btn-zoom-restaurar').disabled = valor === 1;
+}
+
 function renderTranscricao() {
   const o = estado.opcoesTranscricao;
   if (o) {
@@ -568,6 +577,7 @@ function render(novo) {
     renderScripts();
     renderContas();
     renderTranscricao();
+    renderZoom();
   }
 }
 
@@ -630,9 +640,6 @@ function init() {
   for (const b of document.querySelectorAll('.item-menu')) {
     b.addEventListener('click', () => mostrarPagina(b.dataset.pagina));
   }
-  for (const b of document.querySelectorAll('[data-link]')) {
-    b.addEventListener('click', () => chamar(window.dm.abrirLink(b.dataset.link)));
-  }
   $('btn-add-script').addEventListener('click', () => chamar(window.dm.importScript()));
   $('btn-add-dominio').addEventListener('click', async () => {
     const r = await chamar(window.dm.addDomain($('dominio-novo').value));
@@ -656,6 +663,10 @@ function init() {
   for (const b of document.querySelectorAll('#tema-opcoes button')) {
     b.addEventListener('click', () => chamar(window.dm.setTheme(b.dataset.tema)));
   }
+
+  $('btn-zoom-menos').addEventListener('click', () => chamar(window.dm.mudarZoom(-1)));
+  $('btn-zoom-mais').addEventListener('click', () => chamar(window.dm.mudarZoom(1)));
+  $('btn-zoom-restaurar').addEventListener('click', () => chamar(window.dm.mudarZoom(0)));
 
   $('opt-auto').addEventListener('change', (e) => chamar(window.dm.setTranscricaoOpcao('auto', e.target.checked)));
   $('opt-videos').addEventListener('change', (e) => chamar(window.dm.setTranscricaoOpcao('videos', e.target.checked)));

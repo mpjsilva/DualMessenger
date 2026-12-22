@@ -25,7 +25,6 @@ function montarModelo(params, acoes) {
   }
 
   if (ehHttp(params.linkURL)) {
-    itens.push({ label: 'Abrir link no navegador', click: () => acoes.abrirLink(params.linkURL) });
     itens.push({ label: 'Copiar endereço do link', click: () => acoes.copiarTexto(params.linkURL) });
     sep();
   }

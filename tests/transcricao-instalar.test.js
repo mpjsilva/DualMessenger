@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { criarInstalador, caminhos } = require('../src/transcricao-instalar');
+const { criarInstalador, caminhos, mensagemFalhaFerramentas } = require('../src/transcricao-instalar');
 const { pastaTemp } = require('./ajuda');
 
 function pastas() {
@@ -41,4 +41,21 @@ test('whisper-cli e modelo presentes são reconhecidos', () => {
   const e = criarInstalador({ dataDir, appDir }).estado();
   assert.equal(e.whisper, true);
   assert.equal(e.modelo, true);
+});
+
+test('falha das ferramentas: pedido cancelado (pkexec 126) diz que não teve permissão', () => {
+  const m = mensagemFalhaFerramentas(Object.assign(new Error('x'), { code: 126, ultima: '' }), ['git']);
+  assert.equal(m, 'a instalação das ferramentas foi cancelada ou não tem permissão');
+});
+
+test('falha das ferramentas: outro erro mostra o motivo do dnf', () => {
+  const erro = Object.assign(new Error('x'), { code: 1, ultima: 'Error: Unable to find a match: git2' });
+  assert.equal(mensagemFalhaFerramentas(erro, ['git']), 'a instalação das ferramentas falhou: Error: Unable to find a match: git2');
+});
+
+test('falha das ferramentas: sem o ffmpeg no Fedora, sugere o RPM Fusion', () => {
+  const erro = Object.assign(new Error('x'), { code: 1, ultima: 'No match for argument: ffmpeg' });
+  const m = mensagemFalhaFerramentas(erro, ['git', 'ffmpeg']);
+  assert.match(m, /RPM Fusion/);
+  assert.doesNotMatch(mensagemFalhaFerramentas(erro, ['git']), /RPM Fusion/);
 });

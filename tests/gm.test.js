@@ -233,9 +233,3 @@ test('menus de GM_registerMenuCommand são por aba e podem ser removidos', () =>
   assert.equal(m.comandosDaAba(2).length, 1);
 });
 
-test('GM_openInTab aceita só http(s) e devolve a URL normalizada', () => {
-  const m = novoMotor();
-  const id = m.add(script('Abrir', ['GM_openInTab']));
-  assert.equal(m.abrirUrl(m.tokenFor(id), 'https://exemplo.com/a b'), 'https://exemplo.com/a%20b');
-  assert.throws(() => m.abrirUrl(m.tokenFor(id), 'file:///etc/passwd'), /só http e https/);
-});

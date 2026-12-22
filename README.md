@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.1.14** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.11** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -40,9 +40,12 @@ Versão atual: **0.1.14** · [Releases](https://github.com/mpjsilva/DualMessenge
 
 E mais:
 - **Tema claro, escuro ou automático**, em **Opções › Aparência** ou pelo botão lua/sol da barra. O tema vale também para as páginas das contas, via `nativeTheme` do Electron.
+- **Zoom das conversas**: em **Opções › Acessibilidade**, com Ctrl + rolagem ou com Ctrl + `+` e Ctrl + `-`.
 - **Notificações**: clicar numa notificação de WhatsApp ou Telegram traz a janela para frente e seleciona a conta que a enviou.
 - **Manual no próprio app**, em **Opções › Manual**, e **Créditos** com as licenças de cada componente.
 - **Ícone no menu de aplicativos (Linux)**: ao abrir, o app grava o ícone e um atalho em `~/.local/share`. No Windows, a instalação cria o atalho do menu Iniciar.
+- **Navegação só do WhatsApp e do Telegram**: o app não abre outros sites. Links para fora ficam bloqueados; o menu de contexto copia o endereço.
+- **Interface em Liquid Glass**: superfícies translúcidas com desfoque, seguindo o manual de design do projeto, com alternativas para quem ativa "reduzir transparência", "aumentar contraste" ou "reduzir movimento" no sistema.
 
 ## Telas
 
@@ -56,20 +59,33 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.1.14.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.11.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.1.14.AppImage
-./DualMessenger-0.1.14.AppImage
+chmod +x DualMessenger-0.2.11.AppImage
+./DualMessenger-0.2.11.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.1.14.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.11.AppImage --appimage-extract-and-run`.
+
+### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
+
+Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (arquivo `.sha256` ao lado).
+
+```bash
+# Fedora, RHEL e derivados
+sudo dnf install ./DualMessenger-0.2.11.rpm
+
+# Debian, Ubuntu e derivados
+sudo apt install ./DualMessenger-0.2.11.deb
+```
+
+O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-1. Baixe `DualMessenger-Setup-0.1.14.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (arquivo `.sha256` ao lado).
-2. Execute o instalador. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.11.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -105,6 +121,9 @@ npm start
 | Janela | Ctrl + Tab / Ctrl + Shift + Tab | Próxima ou anterior aba (volta no fim) |
 | Janela | Ctrl + 1 a Ctrl + 9 | Vai direto para a aba de mesmo número (a ordem é a da barra) |
 | Janela | Ctrl + R | Recarrega a aba da frente |
+| Janela | Ctrl + `+` / Ctrl + `-` | Aumenta ou diminui as conversas, de 50% a 250% |
+| Conversas | Ctrl + rolagem do mouse | Aumenta ou diminui as conversas |
+| Opções › Acessibilidade | − / + / Restaurar | Muda o zoom de todas as contas; o valor fica salvo |
 | Barra | Arrastar uma aba | Reordena; as outras abas deslizam enquanto você arrasta, e a aba ocupa o lugar onde for solta |
 | Destaques | Botão direito no destaque | Libera o destaque (a conversa não é afetada) |
 | Destaques | Arrastar um destaque | Reordena a faixa e Opções › Destaques, com a mesma prévia ao vivo |
@@ -128,7 +147,7 @@ npm start
 - `src/main.js`: janela, abas, uma partição por conta e IPC.
 - `src/motor.js`, `src/userscripts.js`, `src/gm-ipc.js`: userscripts e a API `GM_*`, sempre com token e permissão de `@grant`.
 - `src/transcricao*.js`, `src/pagina-whatsapp.js`, `src/pagina-telegram.js`, `src/preload-transcricao.js`: transcrição local.
-- `src/atalhos.js`: atalhos de teclado das abas (Ctrl+Tab, Ctrl+1…9, Ctrl+R).
+- `src/atalhos.js`: atalhos de teclado das abas (Ctrl+Tab, Ctrl+1…9, Ctrl+R) e do zoom.
 - `src/abas.js`: reordenação das abas (`moverAba`), testada em `tests/abas.test.js`.
 - `src/pagina-notificacao.js`: troca `Notification` na página para avisar o app quando uma notificação é clicada.
 - `ui/app.js`: arrastar e prévia das abas e dos destaques (`atualizarPrevia`, `animarReordenacao`); a barra inteira recebe o arrasto.
@@ -169,7 +188,7 @@ WHISPER_BIN=... MODELO=... AUDIO=... node tests/smoke-transcricao.js   # WAV 16 
 - `GM_addValueChangeListener` avisa só alterações feitas na própria página; as outras páginas não recebem o aviso.
 - `@connect` é conferido quando o script declara algum; sem ele, `GM_xmlhttpRequest` aceita qualquer http(s). `@connect self` não é reconhecido.
 - Os `@require` e `@resource` ficam em cache em `userscripts/cache` e não são baixados de novo sozinhos; apague o arquivo da pasta para forçar a atualização.
-- Os comandos de menu aparecem só para a aba da frente, e `GM_openInTab` abre no navegador do sistema, não em uma aba do app.
+- Os comandos de menu aparecem só para a aba da frente. `GM_openInTab` não existe: o app não abre outros sites, só WhatsApp e Telegram.
 
 ## Agradecimentos
 

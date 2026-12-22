@@ -1,7 +1,9 @@
 {
   "name": "dual-messenger-app",
   "productName": "Dual Messenger",
-  "version": "0.1.24",
+  "desktopName": "local.dualmessenger.app.desktop",
+  "license": "GPL-3.0-only",
+  "version": "0.2.11",
   "description": "Vários WhatsApp Web e Telegram Web em abas isoladas, com transcrição local de mensagens de voz e userscripts.",
   "main": "src/main.js",
   "author": "mpjsilva",
@@ -33,12 +35,19 @@
       ],
       "category": "Network;InstantMessaging",
       "icon": "assets/icone.png",
+      "syncDesktopName": true,
+      "synopsis": "WhatsApp Web e Telegram Web em abas isoladas",
       "desktop": {
         "entry": {
           "StartupWMClass": "local.dualmessenger.app"
         }
       },
       "maintainer": "mpjsilva <56980262+mpjsilva@users.noreply.github.com>"
+    },
+    "rpm": {
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
     },
     "files": [
       "src/**/*",
@@ -78,7 +87,7 @@
     ]
   },
   "devDependencies": {
-    "electron": "45.3.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1"
   },
   "dependencies": {

@@ -19,6 +19,10 @@ function acaoAtalho(input, totalAbas) {
     return { tipo: 'recarregar' };
   }
 
+  // Zoom da página (acessibilidade): Ctrl + "+" aproxima e Ctrl + "-" afasta.
+  if (input.key === '+' || input.key === '=') return { tipo: 'zoom', passo: 1 };
+  if (input.key === '-') return { tipo: 'zoom', passo: -1 };
+
   if (/^[1-9]$/.test(input.key)) {
     const indice = Number(input.key) - 1;
     if (indice < totalAbas) return { tipo: 'ir', indice };

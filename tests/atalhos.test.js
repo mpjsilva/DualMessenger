@@ -51,3 +51,15 @@ test('proximoIndice dá a volta nas duas direções', () => {
   assert.equal(proximoIndice(-1, 3, -1), 2);
   assert.equal(proximoIndice(0, 0, 1), -1);
 });
+
+test('Ctrl+"+" e Ctrl+"=" aproximam e Ctrl+"-" afasta', () => {
+  assert.deepEqual(acaoAtalho(tecla('+', { shift: true }), 2), { tipo: 'zoom', passo: 1 });
+  assert.deepEqual(acaoAtalho(tecla('='), 2), { tipo: 'zoom', passo: 1 });
+  assert.deepEqual(acaoAtalho(tecla('-'), 2), { tipo: 'zoom', passo: -1 });
+});
+
+test('o zoom não funciona sem abas abertas e não usa as teclas de Alt ou Meta', () => {
+  assert.equal(acaoAtalho(tecla('+'), 0), null);
+  assert.equal(acaoAtalho(tecla('-', { alt: true }), 2), null);
+  assert.equal(acaoAtalho(tecla('+', { meta: true }), 2), null);
+});

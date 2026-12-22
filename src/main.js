@@ -10,7 +10,6 @@ const {
   session,
   ipcMain,
   dialog,
-  shell,
   Menu,
   nativeTheme,
   clipboard,
@@ -25,7 +24,6 @@ const { criarInstalador } = require('./transcricao-instalar');
 const { ARQUIVO_ICONE, iconeDoApp } = require('./recursos');
 const { moverAba } = require('./abas');
 const { integrarSistema, ID_APP } = require('./sistema-linux');
-const { linkPermitido } = require('./links');
 const { SERVICOS_COM_LISTA, scriptLerLista, scriptAbrirConversa } = require('./conversas');
 const { montarModelo } = require('./menu-contexto');
 const { criarAtualizador } = require('./atualizador');
@@ -117,6 +115,7 @@ function snapshot() {
     panelOpen,
     tema: state.tema,
     versao: app.getVersion(),
+    zoom: { valor: prefs.zoom, min: ZOOM_MIN, max: ZOOM_MAX },
     opcoesTranscricao: opcoesTranscricao(),
     transcricao: instalador ? { ...instalador.estado(), ...instalacao } : null,
     listaFrente,
@@ -202,23 +201,29 @@ async function openAccount(accountId, selecionar = true) {
   tabs.set(accountId, entry);
 
   const wc = view.webContents;
+  wc.setZoomFactor(prefs.zoom || 1);
   // Diagnóstico: com DM_DEVTOOLS=1 cada conta abre o DevTools (para inspecionar o HTML das mensagens).
   if (process.env.DM_DEVTOOLS) wc.openDevTools({ mode: 'detach' });
   wc.on('before-input-event', (event, input) => atalhoDaTecla(event, input));
+  wc.on('console-message', (evento) => {
+    if (evento.message === '__DM_ZOOM__+') aplicarZoom(prefs.zoom + ZOOM_PASSO);
+    else if (evento.message === '__DM_ZOOM__-') aplicarZoom(prefs.zoom - ZOOM_PASSO);
+  });
+  // Só o próprio serviço: a aba não navega para outros sites, nem por link nem por redirecionamento.
+  // Pop-ups do serviço (ex.: login, ligação) ficam na mesma conta; os demais são bloqueados.
   wc.setWindowOpenHandler(({ url }) => {
-    // Pop-ups do próprio serviço (ex.: login, ligação) ficam na mesma conta.
-    if (sameDomain(url, service.domain)) {
-      openPopupInSameAccount(acc, url);
-    } else if (/^https?:/.test(url)) {
-      shell.openExternal(url);
-    }
+    if (sameDomain(url, service.domain)) openPopupInSameAccount(acc, url);
     return { action: 'deny' };
   });
+  const soDoServico = (event, url) => {
+    if (!sameDomain(url, service.domain)) event.preventDefault();
+  };
+  wc.on('will-navigate', soDoServico);
+  wc.on('will-redirect', soDoServico);
   // Botão direito: Copiar, Colar, Copiar imagem, links e correção ortográfica.
   wc.on('context-menu', (_event, params) => {
     const modelo = montarModelo(params, {
       substituirPalavra: (palavra) => wc.replaceMisspelling(palavra),
-      abrirLink: (url) => shell.openExternal(url),
       copiarTexto: (texto) => clipboard.writeText(texto),
       copiarImagem: (x, y) => wc.copyImageAt(x, y),
       salvarImagem: (url) => wc.downloadURL(url),
@@ -238,6 +243,7 @@ async function openAccount(accountId, selecionar = true) {
   // A cada carregamento completo da página, injeta os userscripts que combinam com a URL.
   wc.on('dom-ready', () => {
     scripts.injetar(wc).catch(() => {});
+    wc.executeJavaScript(PAGINA_ZOOM_RODA).catch(() => {});
     if (acc.service === 'whatsapp') wc.executeJavaScript(PAGINA_WHATSAPP).catch(() => {});
     if (acc.service === 'telegram') wc.executeJavaScript(PAGINA_TELEGRAM).catch(() => {});
     wc.executeJavaScript(PAGINA_NOTIFICACAO).catch(() => {});
@@ -274,6 +280,7 @@ function atalhoDaTecla(event, input) {
     if (entry) entry.view.webContents.reload();
     return;
   }
+  if (acao.tipo === 'zoom') return aplicarZoom(prefs.zoom + acao.passo * ZOOM_PASSO);
   const atual = state.openTabs.indexOf(activeId);
   const indice = proximoIndice(atual, state.openTabs.length, acao.tipo === 'proxima' ? 1 : -1);
   if (indice >= 0) selectTab(state.openTabs[indice]);
@@ -419,6 +426,11 @@ function registerIpc() {
     aplicarTemaNasContas();
     broadcast();
   });
+  // Opções › Acessibilidade: 1 aproxima, -1 afasta e 0 volta ao tamanho original.
+  handle('zoom:mudar', (passo) => {
+    if (![1, 0, -1].includes(passo)) throw new Error('zoom desconhecido');
+    aplicarZoom(passo === 0 ? 1 : prefs.zoom + passo * ZOOM_PASSO);
+  });
   // Botão direito numa aba: menu nativo com Renomear (a barra troca o nome por um campo) e Fechar aba.
   handle('tab:menu', (id) => {
     if (!accountById(id) || !win || !uiView) return;
@@ -474,11 +486,6 @@ function registerIpc() {
     if (!jaAberta) await esperarCarregamento(entry.view.webContents);
     const r = await entry.view.webContents.executeJavaScript(scriptAbrirConversa(acc.service, f.nome));
     if (r !== 'ok') throw new Error('conversa não está na lista carregada (role a lista e tente de novo)');
-  });
-  // Links da tela Créditos: só os da lista permitida, abertos no navegador do sistema.
-  handle('link:abrir', (url) => {
-    if (!linkPermitido(url)) throw new Error('endereço não permitido');
-    return shell.openExternal(url);
   });
   // Botão "Preparar" em Opções › Transcrição. Roda em segundo plano; o progresso vai pelo snapshot.
   // Opções › Transcrição: liga/desliga a transcrição automática e a de vídeos. Vale já nas abas abertas.
@@ -587,7 +594,32 @@ let saindo = false;
 let tray = null;
 let atualizador = null;
 const arquivoPrefs = () => path.join(app.getPath('userData'), 'preferencias.json');
-const prefs = { fecharParaBandeja: true, transcricaoAuto: false, transcricaoVideos: true };
+const prefs = { fecharParaBandeja: true, transcricaoAuto: false, transcricaoVideos: true, zoom: 1 };
+// Zoom das páginas das contas (acessibilidade): Ctrl + "+"/"-" ou Ctrl + rolagem.
+const ZOOM_MIN = 0.5, ZOOM_MAX = 2.5, ZOOM_PASSO = 0.1;
+// Script que fica na página: Ctrl + rolagem vira um aviso no console, lido pelo app (evita a ampliação nativa).
+// Limitado a um passo a cada 150 ms, para o trackpad não disparar vários zooms de uma vez.
+const PAGINA_ZOOM_RODA = `(() => {
+  if (window.__dmZoom) return;
+  window.__dmZoom = true;
+  let ultimo = 0;
+  window.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const agora = Date.now();
+    if (agora - ultimo < 150) return;
+    ultimo = agora;
+    console.log('__DM_ZOOM__' + (e.deltaY < 0 ? '+' : '-'));
+  }, { passive: false, capture: true });
+})();`;
+
+function aplicarZoom(fator) {
+  const novo = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(fator * 10) / 10));
+  prefs.zoom = novo;
+  for (const entry of tabs.values()) entry.view.webContents.setZoomFactor(novo);
+  salvarPrefs();
+  broadcast(); // Opções › Acessibilidade mostra o valor atual
+}
 const opcoesTranscricao = () => ({ auto: prefs.transcricaoAuto, videos: prefs.transcricaoVideos });
 function salvarPrefs() {
   try { writeJsonAtomic(arquivoPrefs(), prefs); } catch (err) { console.warn('prefs:', err.message); }
@@ -690,6 +722,11 @@ app.whenReady().then(async () => {
   aplicarTemaNasContas();
   // Pop-ups temporários da sessão anterior não devem voltar.
   state.accounts = state.accounts.filter((a) => !a.transient);
+  // Contas de serviços que o app não usa mais (versões antigas) saem do estado salvo.
+  state.accounts = state.accounts.filter((a) => SERVICES[a.service]);
+  const idsValidos = new Set(state.accounts.map((a) => a.id));
+  state.openTabs = (state.openTabs || []).filter((id) => idsValidos.has(id));
+  state.favoritas = state.favoritas.filter((f) => idsValidos.has(f.accountId));
 
   Object.assign(prefs, readJson(arquivoPrefs(), {}));
   registerIpc();

@@ -17,7 +17,6 @@ const GRANT_ALIAS = {
   'GM.log': 'GM_log',
   'GM.notification': 'GM_notification',
   'GM.xmlHttpRequest': 'GM_xmlhttpRequest',
-  'GM.openInTab': 'GM_openInTab',
   'GM.setClipboard': 'GM_setClipboard',
   'GM.getResourceUrl': 'GM_getResourceURL',
   'GM.getResourceText': 'GM_getResourceText',
