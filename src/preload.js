@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('dm', {
   menuAba: (id) => call('tab:menu', id),
   renameAccount: (id, nome) => call('account:rename', id, nome),
   setTheme: (tema) => call('tema:set', tema),
+  mudarZoom: (passo) => call('zoom:mudar', passo),
   setTranscricaoOpcao: (chave, valor) => call('transcricao:opcao', chave, valor),
   prepararTranscricao: () => call('transcricao:instalar'),
   importScript: () => call('script:import'),

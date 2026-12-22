@@ -620,6 +620,10 @@ html.menu-aberto, html.menu-aberto body { background: transparent !important; }
   box-shadow: var(--sombra);
 }
 
+.controle-zoom { display: flex; align-items: center; gap: 8px; }
+.controle-zoom output { min-width: 48px; text-align: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
 .form-fav {
   display: flex;
   flex-wrap: wrap;

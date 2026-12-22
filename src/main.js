@@ -115,6 +115,7 @@ function snapshot() {
     panelOpen,
     tema: state.tema,
     versao: app.getVersion(),
+    zoom: { valor: prefs.zoom, min: ZOOM_MIN, max: ZOOM_MAX },
     opcoesTranscricao: opcoesTranscricao(),
     transcricao: instalador ? { ...instalador.estado(), ...instalacao } : null,
     listaFrente,
@@ -425,6 +426,11 @@ function registerIpc() {
     aplicarTemaNasContas();
     broadcast();
   });
+  // Opções › Acessibilidade: 1 aproxima, -1 afasta e 0 volta ao tamanho original.
+  handle('zoom:mudar', (passo) => {
+    if (![1, 0, -1].includes(passo)) throw new Error('zoom desconhecido');
+    aplicarZoom(passo === 0 ? 1 : prefs.zoom + passo * ZOOM_PASSO);
+  });
   // Botão direito numa aba: menu nativo com Renomear (a barra troca o nome por um campo) e Fechar aba.
   handle('tab:menu', (id) => {
     if (!accountById(id) || !win || !uiView) return;
@@ -612,6 +618,7 @@ function aplicarZoom(fator) {
   prefs.zoom = novo;
   for (const entry of tabs.values()) entry.view.webContents.setZoomFactor(novo);
   salvarPrefs();
+  broadcast(); // Opções › Acessibilidade mostra o valor atual
 }
 const opcoesTranscricao = () => ({ auto: prefs.transcricaoAuto, videos: prefs.transcricaoVideos });
 function salvarPrefs() {
