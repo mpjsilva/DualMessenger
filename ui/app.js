@@ -211,7 +211,7 @@ function renderAbas() {
     aba.addEventListener('dragend', encerrarArrasto);
     aba.appendChild(avatarDoServico(t.service));
     aba.appendChild(el('span', { className: 'nome' }, t.name));
-    if (t.badge > 0) aba.appendChild(el('span', { className: 'badge' }, String(t.badge)));
+    if (t.badge > 0) aba.appendChild(el('span', { className: 'badge' + (t.pisca ? ' pisca' : '') }, String(t.badge)));
     const x = el('button', { className: 'fechar', title: 'Fechar aba (a conta continua salva)', 'aria-label': 'Fechar aba' });
     x.appendChild(icone('fechar'));
     x.addEventListener('click', (e) => {

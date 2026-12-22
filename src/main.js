@@ -61,7 +61,7 @@ let win = null;
 let uiView = null;
 let scripts = null;
 let state = { accounts: [], openTabs: [], favoritas: [], tema: 'auto' }; // contas salvas, abas abertas, destaques e tema
-const tabs = new Map(); // accountId -> { view, title, badge }
+const tabs = new Map(); // accountId -> { view, title, badge, naoLidas, pisca }
 let activeId = null;
 let panelOpen = false;
 let listaFrente = null; // { accountId, nomes } lida da conta na frente ao abrir Opções
@@ -107,7 +107,7 @@ function snapshot() {
     openTabs: state.openTabs.map((id) => {
       const t = tabs.get(id);
       const acc = accountById(id);
-      return { id, name: acc ? acc.name : id, service: acc ? acc.service : null, title: t ? t.title : '', badge: t ? t.badge : 0 };
+      return { id, name: acc ? acc.name : id, service: acc ? acc.service : null, title: t ? t.title : '', badge: t ? t.badge : 0, pisca: !!(t && t.pisca) };
     }),
     activeId,
     panelOpen,
@@ -233,7 +233,14 @@ async function openAccount(accountId, selecionar = true) {
   });
   wc.on('page-title-updated', (event, title) => {
     entry.title = title;
+    if (entry.naoLidas !== undefined) return; // a página já informa o total (conta:naoLidas)
     entry.badge = parseBadge(title);
+    broadcast();
+  });
+  wc.on('did-navigate', () => { entry.naoLidas = undefined; entry.pisca = false; });
+  wc.on('focus', () => {
+    if (!entry.pisca) return;
+    entry.pisca = false;
     broadcast();
   });
 
@@ -417,6 +424,16 @@ function registerIpc() {
     if (typeof conversa === 'string' && conversa) {
       e.sender.executeJavaScript(scriptAbrirConversa(accountById(id).service, conversa.slice(0, 200))).catch(() => {});
     }
+  });
+  // Total de não lidas do Telegram. Pisca quando chega mensagem nova numa conta que não está em uso.
+  ipcMain.on('conta:naoLidas', (e, total) => {
+    const entry = [...tabs.values()].find((t) => t.view.webContents.id === e.sender.id);
+    if (!entry || !Number.isInteger(total) || total < 0) return;
+    const chegou = entry.naoLidas !== undefined && total > entry.naoLidas && !e.sender.isFocused();
+    entry.pisca = total > 0 && (!!entry.pisca || chegou);
+    entry.naoLidas = total;
+    entry.badge = total;
+    broadcast();
   });
   handle('tab:move', (id, destino) => {
     state.openTabs = moverAba(state.openTabs, id, destino);
