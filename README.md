@@ -85,9 +85,7 @@ O pacote registra o app no menu de aplicativos. Para atualizar, instale a versã
 
 ### Windows 10 e 11
 
-> A release 0.2.11 ainda não traz o instalador do Windows. Use a release anterior que o trouxe, ou gere o instalador com `npm run dist:win:docker` (veja [Para desenvolvedores](#para-desenvolvedores)).
-
-Quando o instalador vier na release, o procedimento é este: baixe o `.exe`, confira o SHA-256 e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.11.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
