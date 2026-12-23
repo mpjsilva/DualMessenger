@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.2.12** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.13** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -59,15 +59,15 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.2.12.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.13.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.2.12.AppImage
-./DualMessenger-0.2.12.AppImage
+chmod +x DualMessenger-0.2.13.AppImage
+./DualMessenger-0.2.13.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.12.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.13.AppImage --appimage-extract-and-run`.
 
 ### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
 
@@ -75,17 +75,17 @@ Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenge
 
 ```bash
 # Fedora, RHEL e derivados
-sudo dnf install ./DualMessenger-0.2.12.rpm
+sudo dnf install ./DualMessenger-0.2.13.rpm
 
 # Debian, Ubuntu e derivados
-sudo apt install ./DualMessenger-0.2.12.deb
+sudo apt install ./DualMessenger-0.2.13.deb
 ```
 
 O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-Baixe `DualMessenger-Setup-0.2.12.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.13.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 

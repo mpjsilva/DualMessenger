@@ -11,7 +11,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 const SITES = ['web.whatsapp.com', 'web.telegram.org'];
 
 // Executada no mundo principal da página: não pode usar nada de fora dela além dos argumentos.
-function instalar(focar, telegramA) {
+function instalar(focar, contar, telegramA) {
+  // O Telegram Web A informa aqui o total de não lidas. O título não serve: ele só mostra o número se a
+  // conta já tinha alguma não lida quando o usuário saiu dela.
+  if (telegramA) navigator.setAppBadge = async (total) => { contar(total); };
   if (typeof Notification !== 'function') return;
   const Original = Notification;
   const porTag = new Map(); // tag do site -> { n, corpo, quando } da última notificação
@@ -85,6 +88,7 @@ if (SITES.includes(location.hostname)) {
     func: instalar,
     args: [
       (conversa) => ipcRenderer.send('conta:focar', conversa),
+      (total) => ipcRenderer.send('conta:naoLidas', total),
       location.hostname === 'web.telegram.org' && location.pathname.startsWith('/a'),
     ],
   });

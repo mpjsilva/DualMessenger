@@ -24,7 +24,7 @@ function abrir(endereco) {
   }
   class ServiceWorkerRegistration { showNotification() {} getNotifications() {} }
   class ServiceWorker { postMessage(m) { aoWorker.push(m); } }
-  const pagina = { Notification, ServiceWorkerRegistration, ServiceWorker, location: new URL(endereco) };
+  const pagina = { Notification, ServiceWorkerRegistration, ServiceWorker, location: new URL(endereco), navigator: {} };
   pagina.window = pagina;
   pagina.require = () => ({
     contextBridge: { executeInMainWorld: ({ func, args }) => func(...args) },
@@ -83,4 +83,11 @@ test('outros sites ficam como estavam', () => {
   new pagina.Notification('x', { tag: 'c1' });
   assert.equal(criadas[0].opcoes.tag, 'c1');
   assert.equal('showNotification' in registro, true);
+});
+
+test('Telegram A: o total de não lidas vai para o app; no WhatsApp vale o título', () => {
+  const { pagina, enviados } = abrir(TG);
+  pagina.navigator.setAppBadge(1);
+  assert.deepEqual(enviados, [['conta:naoLidas', 1]]);
+  assert.equal(abrir(WA).pagina.navigator.setAppBadge, undefined);
 });
