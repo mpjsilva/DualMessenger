@@ -248,7 +248,7 @@
     try {
       const blob = await obterAudio(id, video ? ['video'] : ['ptt', 'audio']);
       const buffer = await blob.arrayBuffer();
-      // O texto vai aparecendo a cada trecho de 15 s; a resposta final troca pelo texto completo.
+      // O texto vai aparecendo a cada trecho de 30 s; a resposta final troca pelo texto completo.
       const r = await pedirAoApp(id, buffer, extensaoDe(blob.type), (texto) => {
         if (texto) mostrar(area, texto);
       }, video);

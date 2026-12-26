@@ -556,7 +556,7 @@ function registerIpc() {
       return { ok: false, erro: 'origem não permitida' };
     }
     if (pedido && pedido.video === true && !prefs.transcricaoVideos) return { ok: false, erro: 'a transcrição de vídeos está desligada em Opções › Transcrição' };
-    // Texto parcial: a cada trecho de 15 s pronto, o app manda o texto até ali para a mesma página (só para exibir).
+    // Texto parcial: a cada trecho de 30 s pronto, o app manda o texto até ali para a mesma página (só para exibir).
     const reqId = pedido && typeof pedido.reqId === 'string' && pedido.reqId.length <= 100 ? pedido.reqId : null;
     const frame = event.senderFrame;
     const onParcial = (texto) => {

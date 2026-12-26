@@ -5,11 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildFfmpegArgs, buildWhisperArgs, parseWhisperJson, cabecalhoWav, dividirWav, transcreverArquivo } = require('../src/transcricao');
+const { buildFfmpegArgs, buildWhisperArgs, parseWhisperJson, transcreverArquivo } = require('../src/transcricao');
 const { pastaTemp } = require('./ajuda');
-
-// WAV de teste: 16 kHz, mono, 16 bits, com `segundos` de silêncio.
-const wavDeTeste = (segundos) => cabecalhoWav(Buffer.alloc(Math.round(segundos * 32000)));
 
 test('buildFfmpegArgs converte para WAV mono 16 kHz', () => {
   const args = buildFfmpegArgs('/a/entrada.ogg', '/t/saida.wav');
@@ -25,6 +22,7 @@ test('buildWhisperArgs usa português por padrão e gera JSON', () => {
   assert.ok(args.includes('-oj'));
   assert.equal(args[args.indexOf('-of') + 1], '/t/saida');
   assert.equal(args[args.indexOf('-m') + 1], '/m.bin');
+  assert.equal(args[args.indexOf('-mc') + 1], '0'); // sem isto, áudios de mais de 1 min perdem o fim
 });
 
 test('parseWhisperJson junta os segmentos e devolve o idioma', () => {
@@ -45,66 +43,39 @@ test('parseWhisperJson lida com áudio sem fala', () => {
   assert.equal(r.texto, '');
 });
 
-test('dividirWav corta em trechos de 15 s, cada um um WAV válido', () => {
-  const trechos = dividirWav(wavDeTeste(40), 15);
-  assert.equal(trechos.length, 3); // 15 + 15 + 10
-  assert.equal(trechos[0].length, 44 + 15 * 32000);
-  assert.equal(trechos[2].length, 44 + 10 * 32000);
-  assert.equal(trechos[2].toString('ascii', 0, 4), 'RIFF');
-  assert.equal(trechos[2].readUInt32LE(40), 10 * 32000);
-});
-
-test('dividirWav junta um pedaço final de menos de 7,5 s ao trecho anterior (15 + 5 vira 20 s)', () => {
-  const trechos = dividirWav(wavDeTeste(20), 15);
-  assert.equal(trechos.length, 1);
-  assert.equal(trechos[0].readUInt32LE(40), 20 * 32000);
-});
-
-test('dividirWav mantém um pedaço final de 7,5 s ou mais (15 + 10 continua 2 trechos)', () => {
-  const trechos = dividirWav(wavDeTeste(25), 15);
-  assert.equal(trechos.length, 2);
-  assert.equal(trechos[1].readUInt32LE(40), 10 * 32000);
-});
-
-test('dividirWav devolve null para formato diferente de 16 kHz mono 16 bits', () => {
-  const wav = wavDeTeste(2);
-  wav.writeUInt32LE(8000, 24); // taxa de 8 kHz
-  assert.equal(dividirWav(wav), null);
-});
-
-// whisper-cli falso: grava um JSON com o nome do arquivo recebido (-f), para conferir a ordem dos trechos.
-function preparar40s() {
-  const pasta = pastaTemp('dm-teste-trechos-');
+// whisper-cli falso: escreve o texto aos poucos na saída, como o real, e grava o JSON no fim.
+function preparar() {
+  const pasta = pastaTemp('dm-teste-parciais-');
   const falso = path.join(pasta, 'whisper-falso');
   fs.writeFileSync(falso, `#!${process.execPath}
 const fs = require('node:fs');
-const path = require('node:path');
 const a = process.argv.slice(2);
-const entrada = a[a.indexOf('-f') + 1];
-const saida = a[a.indexOf('-of') + 1];
-fs.writeFileSync(saida + '.json', JSON.stringify({ result: { language: 'pt' }, transcription: [{ text: ' ' + path.basename(entrada) }] }));
+process.stdout.write('\\n Olá,');
+setTimeout(() => {
+  process.stdout.write(' mundo.\\n');
+  fs.writeFileSync(a[a.indexOf('-of') + 1] + '.json', JSON.stringify({ result: { language: 'pt' }, transcription: [{ text: ' Olá,' }, { text: ' mundo.' }] }));
+}, 200);
 `);
   fs.chmodSync(falso, 0o755);
   const modelo = path.join(pasta, 'modelo.bin');
   fs.writeFileSync(modelo, 'x');
   const entrada = path.join(pasta, 'audio.wav');
-  fs.writeFileSync(entrada, wavDeTeste(40));
+  fs.writeFileSync(entrada, 'x');
   return { entrada, config: { whisper: falso, model: modelo } };
 }
 
-test('transcreverArquivo entrega o texto parcial a cada trecho, em ordem', async () => {
-  const { entrada, config } = preparar40s();
+test('transcreverArquivo entrega o texto parcial conforme o whisper escreve', async () => {
+  const { entrada, config } = preparar();
   const parciais = [];
   const r = await transcreverArquivo(entrada, config, { onParcial: (t) => parciais.push(t) });
-  assert.deepEqual(parciais, ['trecho0.wav', 'trecho0.wav trecho1.wav', 'trecho0.wav trecho1.wav trecho2.wav']);
-  assert.equal(r.texto, 'trecho0.wav trecho1.wav trecho2.wav');
-  assert.equal(r.idioma, 'pt');
+  assert.deepEqual(parciais, ['Olá,', 'Olá, mundo.']);
+  assert.deepEqual(r, { texto: 'Olá, mundo.', idioma: 'pt' });
 });
 
 test('erro no onParcial não interrompe a transcrição', async () => {
-  const { entrada, config } = preparar40s();
+  const { entrada, config } = preparar();
   const r = await transcreverArquivo(entrada, config, { onParcial: () => { throw new Error('página fechada'); } });
-  assert.equal(r.texto, 'trecho0.wav trecho1.wav trecho2.wav');
+  assert.equal(r.texto, 'Olá, mundo.');
 });
 
 test('ffmpeg ignora a faixa de vídeo (-vn) e extrai só o áudio', () => {
