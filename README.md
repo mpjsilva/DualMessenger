@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.2.13** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.14** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -33,7 +33,7 @@ Versão atual: **0.2.13** · [Releases](https://github.com/mpjsilva/DualMessenge
 |---|---|---|
 | **Contas** | Abas misturadas numa só sessão, ou perfis separados em janelas diferentes | Cada conta tem sessão própria, com nome e serviço visíveis na aba |
 | **Destaques** | Favoritos genéricos | Conversas do WhatsApp e do Telegram numa faixa abaixo das abas. A bolinha mostra o serviço (verde no WhatsApp, azul no Telegram) e acende quando a conta está aberta |
-| **Mensagens de voz** | Só tocar o áudio | Botão **Transcrever**: o texto aparece aos poucos, a cada 15 segundos de áudio, e tudo roda no computador |
+| **Mensagens de voz** | Só tocar o áudio | Botão **Transcrever**: o texto aparece aos poucos, a cada 30 segundos de áudio, e tudo roda no computador |
 | **Userscripts** | Extensão à parte, uma por navegador | Arquivos `.user.js` importados direto nas contas, com a API do Tampermonkey (`GM_*`, `GM.*`, `@require`, `@resource`, `@connect`, menus). `@require` e `@resource` só de domínios que você cadastra |
 | **Teclado** | Atalhos fixos do navegador | Ctrl+Tab, Ctrl+1 a Ctrl+9, Ctrl+R e Esc para trocar, recarregar e fechar as Opções |
 | **Abas** | Reordenação por arrastar com prévia ao vivo: as outras abas deslizam para abrir espaço | Ctrl+1 a Ctrl+9 seguem a ordem da barra |
@@ -59,15 +59,15 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.2.13.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.14.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.2.13.AppImage
-./DualMessenger-0.2.13.AppImage
+chmod +x DualMessenger-0.2.14.AppImage
+./DualMessenger-0.2.14.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.13.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.14.AppImage --appimage-extract-and-run`.
 
 ### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
 
@@ -75,17 +75,17 @@ Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenge
 
 ```bash
 # Fedora, RHEL e derivados
-sudo dnf install ./DualMessenger-0.2.13.rpm
+sudo dnf install ./DualMessenger-0.2.14.rpm
 
 # Debian, Ubuntu e derivados
-sudo apt install ./DualMessenger-0.2.13.deb
+sudo apt install ./DualMessenger-0.2.14.deb
 ```
 
 O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-Baixe `DualMessenger-Setup-0.2.13.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.14.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -105,7 +105,7 @@ npm start
 ## Transcrição de mensagens de voz
 
 1. Em **Opções › Transcrição**, toque em **Preparar** uma vez. O app baixa o modelo Whisper small (487 MB), que transcreve em português. No Linux, ele instala o que falta e compila o whisper.cpp, com código do GitHub. No Windows, baixa o `whisper-cli.exe` (whisper.cpp v1.8.2) e o `ffmpeg.exe` (FFmpeg 8.1, build LGPL) já prontos, conferindo o SHA-256 de cada um, sem compilar nada. O modelo vem do Hugging Face.
-2. Depois, cada mensagem de voz do WhatsApp e do Telegram ganha o botão **Transcrever**. O texto aparece aos poucos, a cada trecho de 15 segundos de áudio, e a versão final substitui o texto parcial.
+2. Depois, cada mensagem de voz do WhatsApp e do Telegram ganha o botão **Transcrever**. O texto aparece aos poucos, a cada 30 segundos de áudio, e a versão final substitui o texto parcial.
 3. O resultado fica guardado no computador (`transcricoes.json`, na pasta de dados do app). Transcrever o mesmo áudio de novo usa o texto guardado.
 
 > **Requisitos no Linux:** o **Preparar** instala `git`, `cmake`, `g++` e `ffmpeg` com o `dnf`, pedindo a senha do sistema só se algum faltar. No Fedora, o `ffmpeg` vem do RPM Fusion: ative-o antes. Em outras distribuições, instale esses quatro programas antes do Preparar.
@@ -133,7 +133,7 @@ npm start
 | Barra | **+** | Nova conta: WhatsApp ou Telegram, ou uma conta salva |
 | Barra | Ícone de ajustes | Abre Opções |
 | Opções | Esc | Fecha Opções |
-| Mensagem de voz | **Transcrever** | Transcreve no computador, em trechos de 15 segundos |
+| Mensagem de voz | **Transcrever** | Transcreve no computador, em janelas de 30 segundos |
 
 ## Privacidade
 

@@ -1,17 +1,12 @@
 'use strict';
 
-// Transcrição de áudio local: converte o áudio com ffmpeg (WAV mono 16 kHz), corta em trechos
-// de 15 segundos e transcreve cada trecho com whisper.cpp (whisper-cli). Nada sai do computador.
+// Transcrição de áudio local: converte o áudio com ffmpeg (WAV mono 16 kHz) e transcreve
+// com whisper.cpp (whisper-cli), que lê janelas de 30 segundos. Nada sai do computador.
 
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-
-// Tamanho do trecho: a cada trecho pronto, o texto aparece na tela (transcrição em tempo real).
-const SEGUNDOS_POR_TRECHO = 15;
-const TAXA = 16000;          // Hz
-const BYTES_POR_SEGUNDO = TAXA * 2; // 16 bits mono
 
 // limite: só os primeiros N segundos (prévia de vídeo).
 function buildFfmpegArgs(input, output, limite = null) {
@@ -25,6 +20,8 @@ function buildWhisperArgs({ model, wav, outPrefix, language = 'pt', threads = 4 
     '-f', wav,
     '-l', language,
     '-t', String(threads),
+    '-bs', '1', '-bo', '1', // busca simples: bem mais rápida que a padrão (5 candidatos)
+    '-mc', '0',     // sem o texto da janela anterior: com ele, a busca simples perde o fim de áudios longos
     '-nt',          // sem timestamps no texto
     '-oj',          // saída em JSON
     '-of', outPrefix,
@@ -42,65 +39,11 @@ function parseWhisperJson(json) {
   };
 }
 
-// Cabeçalho WAV (PCM, mono, 16 kHz, 16 bits) para um bloco de amostras.
-function cabecalhoWav(dados) {
-  const cab = Buffer.alloc(44);
-  cab.write('RIFF', 0, 'ascii');
-  cab.writeUInt32LE(36 + dados.length, 4);
-  cab.write('WAVE', 8, 'ascii');
-  cab.write('fmt ', 12, 'ascii');
-  cab.writeUInt32LE(16, 16);            // tamanho do bloco fmt
-  cab.writeUInt16LE(1, 20);             // PCM
-  cab.writeUInt16LE(1, 22);             // mono
-  cab.writeUInt32LE(TAXA, 24);          // taxa de amostragem
-  cab.writeUInt32LE(BYTES_POR_SEGUNDO, 28);
-  cab.writeUInt16LE(2, 32);             // bytes por quadro
-  cab.writeUInt16LE(16, 34);            // bits por amostra
-  cab.write('data', 36, 'ascii');
-  cab.writeUInt32LE(dados.length, 40);
-  return Buffer.concat([cab, dados]);
-}
-
-// Divide um WAV 16 kHz mono de 16 bits em trechos de `segundos`, cada um com cabeçalho próprio.
-// Um pedaço final de menos de 7,5 s vai junto com o anterior: cada passagem do modelo custa o mesmo
-// (ele completa uma janela de 30 s), então um pedaço curto custaria uma passagem inteira à toa.
-// Se o arquivo não estiver nesse formato, devolve null e o áudio segue inteiro.
-function dividirWav(buffer, segundos = SEGUNDOS_POR_TRECHO) {
-  if (buffer.length < 44 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') return null;
-  let formatoOk = false;
-  let dados = null;
-  let pos = 12;
-  while (pos + 8 <= buffer.length) {
-    const id = buffer.toString('ascii', pos, pos + 4);
-    const tamanho = buffer.readUInt32LE(pos + 4);
-    const corpo = pos + 8;
-    if (id === 'fmt ') {
-      formatoOk = buffer.readUInt16LE(corpo) === 1 && buffer.readUInt16LE(corpo + 2) === 1
-        && buffer.readUInt32LE(corpo + 4) === TAXA && buffer.readUInt16LE(corpo + 14) === 16;
-    } else if (id === 'data') {
-      dados = buffer.subarray(corpo, Math.min(corpo + tamanho, buffer.length));
-      break;
-    }
-    pos = corpo + tamanho + (tamanho % 2);
-  }
-  if (!formatoOk || !dados || dados.length === 0) return null;
-
-  const porTrecho = segundos * BYTES_POR_SEGUNDO;
-  const blocos = [];
-  for (let i = 0; i < dados.length; i += porTrecho) {
-    blocos.push(dados.subarray(i, Math.min(i + porTrecho, dados.length)));
-  }
-  if (blocos.length > 1 && blocos[blocos.length - 1].length < 7.5 * BYTES_POR_SEGUNDO) {
-    const fim = blocos.pop();
-    blocos[blocos.length - 1] = Buffer.concat([blocos[blocos.length - 1], fim]);
-  }
-  return blocos.map(cabecalhoWav);
-}
-
-function run(bin, args) {
+function run(bin, args, aoEscrever = () => {}) {
   return new Promise((resolve, reject) => {
-    const proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const proc = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let erro = '';
+    proc.stdout.setEncoding('utf8').on('data', aoEscrever);
     proc.stderr.on('data', (d) => { erro += d; });
     proc.on('error', reject);
     proc.on('close', (code) => {
@@ -118,8 +61,8 @@ function caminhoConferido(valor) {
 }
 
 // config: { ffmpeg, whisper, model, language?, threads? }
-// opcoes.onParcial(texto): chamado a cada trecho que termina, com o texto até ali (só para exibir).
-// O texto final é a soma dos trechos. Erro nesse callback não derruba a transcrição.
+// opcoes.onParcial(texto): chamado a cada janela de 30 s transcrita, com o texto até ali (só para exibir).
+// O texto final vem do JSON. Erro nesse callback não derruba a transcrição.
 // Entrada .wav já tem que estar em 16 kHz mono (é o que o whisper.cpp usa); os demais formatos passam pelo ffmpeg.
 async function transcreverArquivo(inputPath, config, opcoes = {}) {
   const ehWav = path.extname(inputPath).toLowerCase() === '.wav';
@@ -144,36 +87,28 @@ async function transcreverArquivo(inputPath, config, opcoes = {}) {
       }
     }
 
-    const bruto = fs.readFileSync(wav);
-    const trechos = dividirWav(bruto) || [bruto];
-    const partes = [];
-    let idioma = null;
-    for (const [i, trecho] of trechos.entries()) {
-      const arquivo = path.join(tmp, `trecho${i}.wav`);
-      const outPrefix = path.join(tmp, `saida${i}`);
-      fs.writeFileSync(arquivo, trecho);
-      await run(config.whisper, buildWhisperArgs({
-        model: config.model,
-        wav: arquivo,
-        outPrefix,
-        language: config.language || 'pt',
-        threads: config.threads || 4,
-      }));
-      const r = parseWhisperJson(fs.readFileSync(`${outPrefix}.json`, 'utf8'));
-      if (r.texto) partes.push(r.texto);
-      if (!idioma) idioma = r.idioma;
-      if (opcoes.onParcial) {
-        try {
-          opcoes.onParcial(partes.join(' '));
-        } catch {
-          // a página pode ter fechado ou navegado: a transcrição segue até o fim
-        }
+    const outPrefix = path.join(tmp, 'saida');
+    let parcial = '';
+    await run(config.whisper, buildWhisperArgs({
+      model: config.model,
+      wav,
+      outPrefix,
+      language: config.language || 'pt',
+      threads: config.threads || 4,
+    }), (saida) => {
+      parcial += saida;
+      const texto = parcial.replace(/\s+/g, ' ').trim();
+      if (!texto || !opcoes.onParcial) return;
+      try {
+        opcoes.onParcial(texto);
+      } catch {
+        // a página pode ter fechado ou navegado: a transcrição segue até o fim
       }
-    }
-    return { texto: partes.join(' '), idioma };
+    });
+    return parseWhisperJson(fs.readFileSync(`${outPrefix}.json`, 'utf8'));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-module.exports = { buildFfmpegArgs, buildWhisperArgs, parseWhisperJson, cabecalhoWav, dividirWav, transcreverArquivo };
+module.exports = { buildFfmpegArgs, buildWhisperArgs, parseWhisperJson, transcreverArquivo };
