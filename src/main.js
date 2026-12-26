@@ -27,6 +27,7 @@ const { integrarSistema, ID_APP } = require('./sistema-linux');
 const { SERVICOS_COM_LISTA, scriptLerLista, scriptAbrirConversa } = require('./conversas');
 const { montarModelo } = require('./menu-contexto');
 const { criarAtualizador } = require('./atualizador');
+const { LIMITE_CACHE_HTTP, limparCaches } = require('./cache-disco');
 
 // Script que põe o botão "Transcrever" nas mensagens de voz (roda na página do WhatsApp).
 const PAGINA_WHATSAPP = fs.readFileSync(path.join(__dirname, 'pagina-whatsapp.js'), 'utf8');
@@ -181,7 +182,10 @@ function configureSession(ses) {
   });
 }
 
+let cachesLimpos; // limpeza feita ao iniciar: nenhuma conta abre antes de ela terminar
+
 async function openAccount(accountId, selecionar = true) {
+  await cachesLimpos;
   const acc = accountById(accountId);
   if (!acc) throw new Error('conta não encontrada');
   if (tabs.has(accountId)) {
@@ -363,7 +367,8 @@ async function deleteAccount(accountId) {
   saveState();
   layout(); // se não sobrar destaque, a linha dos destaques some
   // Apaga os dados da conta (login, mensagens em cache). Irreversível.
-  await session.fromPartition(acc.partition).clearStorageData();
+  const ses = session.fromPartition(acc.partition);
+  await Promise.all([ses.clearStorageData(), ses.clearCache(), ses.clearCodeCaches({})]);
   broadcast();
 }
 
@@ -732,6 +737,7 @@ function createWindow() {
 
 // DM_DATA_DIR isola os dados do app (usado pelo teste de fumaça).
 if (process.env.DM_DATA_DIR) app.setPath('userData', process.env.DM_DATA_DIR);
+app.commandLine.appendSwitch('disk-cache-size', String(LIMITE_CACHE_HTTP)); // vale para cada conta
 // Liga a janela ao atalho .desktop (Wayland e X11): é por ele que o sistema acha o ícone. Tem que vir antes do ready.
 if (process.platform === 'linux') app.setDesktopName(`${ID_APP}.desktop`);
 // No Windows, as notificações (toasts) só aparecem com o mesmo AppUserModelID do instalador (appId do package.json).
@@ -763,6 +769,7 @@ app.whenReady().then(async () => {
   state.favoritas = state.favoritas.filter((f) => idsValidos.has(f.accountId));
 
   Object.assign(prefs, readJson(arquivoPrefs(), {}));
+  cachesLimpos = limparCaches(path.join(app.getPath('userData'), 'Partitions'));
   registerIpc();
   createWindow();
   montarBandeja();

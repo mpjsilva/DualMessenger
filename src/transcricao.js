@@ -14,7 +14,8 @@ function buildFfmpegArgs(input, output, limite = null) {
   return ['-y', '-loglevel', 'error', '-i', input, '-vn', ...corte, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', output];
 }
 
-function buildWhisperArgs({ model, wav, outPrefix, language = 'pt', threads = 4 }) {
+function buildWhisperArgs({ model, wav, outPrefix, language = 'pt', threads = 4, segundos = 30 }) {
+  const janela = Math.ceil(segundos * 50) + 100; // o whisper usa 50 posições por segundo; 100 (2 s) de folga
   return [
     '-m', model,
     '-f', wav,
@@ -22,6 +23,7 @@ function buildWhisperArgs({ model, wav, outPrefix, language = 'pt', threads = 4 
     '-t', String(threads),
     '-bs', '1', '-bo', '1', // busca simples: bem mais rápida que a padrão (5 candidatos)
     '-mc', '0',     // sem o texto da janela anterior: com ele, a busca simples perde o fim de áudios longos
+    ...(janela < 1500 ? ['-ac', String(janela)] : []), // áudio curto: não processa os 30 s inteiros (1500)
     '-nt',          // sem timestamps no texto
     '-oj',          // saída em JSON
     '-of', outPrefix,
@@ -95,6 +97,7 @@ async function transcreverArquivo(inputPath, config, opcoes = {}) {
       outPrefix,
       language: config.language || 'pt',
       threads: config.threads || 4,
+      segundos: fs.statSync(wav).size / 32000, // 16 kHz mono de 16 bits
     }), (saida) => {
       parcial += saida;
       const texto = parcial.replace(/\s+/g, ' ').trim();

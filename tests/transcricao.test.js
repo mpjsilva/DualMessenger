@@ -25,6 +25,17 @@ test('buildWhisperArgs usa português por padrão e gera JSON', () => {
   assert.equal(args[args.indexOf('-mc') + 1], '0'); // sem isto, áudios de mais de 1 min perdem o fim
 });
 
+test('buildWhisperArgs reduz a janela só nos áudios curtos', () => {
+  const janela = (segundos) => {
+    const args = buildWhisperArgs({ model: '/m.bin', wav: '/t/a.wav', outPrefix: '/t/saida', segundos });
+    return args.includes('-ac') ? args[args.indexOf('-ac') + 1] : null;
+  };
+  assert.equal(janela(6), '400');
+  assert.equal(janela(27.9), '1495');
+  assert.equal(janela(28), null);
+  assert.equal(janela(98), null);
+});
+
 test('parseWhisperJson junta os segmentos e devolve o idioma', () => {
   const json = {
     result: { language: 'pt' },

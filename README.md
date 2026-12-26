@@ -139,6 +139,7 @@ npm start
 
 - O WhatsApp e o Telegram são os sites oficiais, carregados dentro do app. O código não tem telemetria nem servidor do projeto.
 - Cada conta usa uma partição própria do navegador embutido: cookies, cache e armazenamento não se misturam entre contas.
+- O cache de páginas e mídias tem limite por conta e é limpo ao abrir o app quando passa dele. Isso não apaga login nem mensagens.
 - A transcrição roda no seu computador. O áudio é gravado numa pasta temporária, usado e apagado no fim.
 - Além do uso normal de WhatsApp e Telegram e dos scripts que você instalar, os downloads do app são os do **Preparar**: o whisper.cpp (no Linux, pelo git; no Windows, o binário pronto), o ffmpeg (só no Windows) e o modelo.
 
