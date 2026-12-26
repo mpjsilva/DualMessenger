@@ -25,7 +25,7 @@ O Dual Messenger abre várias contas de WhatsApp Web e Telegram Web numa janela 
 
 Este é um **projeto de estudo de UI/UX**. A interface foi desenhada e refeita para praticar design de interação: abas, faixa de destaques, estados da transcrição, configurações em painel lateral e temas.
 
-Versão atual: **0.2.14** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
+Versão atual: **0.2.15** · [Releases](https://github.com/mpjsilva/DualMessenger/releases) · [Desenvolvimento](#para-desenvolvedores)
 
 ## Principais diferenciais
 
@@ -59,15 +59,15 @@ E mais:
 
 ### Linux: AppImage (recomendado)
 
-1. Baixe `DualMessenger-0.2.14.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
+1. Baixe `DualMessenger-0.2.15.AppImage` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases) e confira o SHA-256 (está no arquivo `.sha256` ao lado).
 2. Torne o arquivo executável e abra:
 
 ```bash
-chmod +x DualMessenger-0.2.14.AppImage
-./DualMessenger-0.2.14.AppImage
+chmod +x DualMessenger-0.2.15.AppImage
+./DualMessenger-0.2.15.AppImage
 ```
 
-> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.14.AppImage --appimage-extract-and-run`.
+> Em distribuições recentes, o AppImage pede o FUSE 2 (pacote `fuse-libs` no Fedora, `libfuse2` no Debian e no Ubuntu). Sem ele, rode com `./DualMessenger-0.2.15.AppImage --appimage-extract-and-run`.
 
 ### Linux: Fedora, Debian, Ubuntu e derivados (.rpm e .deb)
 
@@ -75,17 +75,17 @@ Baixe o pacote da [página de Releases](https://github.com/mpjsilva/DualMessenge
 
 ```bash
 # Fedora, RHEL e derivados
-sudo dnf install ./DualMessenger-0.2.14.rpm
+sudo dnf install ./DualMessenger-0.2.15.rpm
 
 # Debian, Ubuntu e derivados
-sudo apt install ./DualMessenger-0.2.14.deb
+sudo apt install ./DualMessenger-0.2.15.deb
 ```
 
 O pacote registra o app no menu de aplicativos. Para atualizar, instale a versão nova por cima da anterior.
 
 ### Windows 10 e 11
 
-Baixe `DualMessenger-Setup-0.2.14.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
+Baixe `DualMessenger-Setup-0.2.15.exe` na página de [Releases](https://github.com/mpjsilva/DualMessenger/releases), confira o SHA-256 (arquivo `.sha256` ao lado) e execute. Ele instala para todos os usuários, pede permissão de administrador e deixa escolher a pasta de instalação.
 
 > O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar um aviso do SmartScreen: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -139,6 +139,7 @@ npm start
 
 - O WhatsApp e o Telegram são os sites oficiais, carregados dentro do app. O código não tem telemetria nem servidor do projeto.
 - Cada conta usa uma partição própria do navegador embutido: cookies, cache e armazenamento não se misturam entre contas.
+- O cache de páginas e mídias tem limite por conta e é limpo ao abrir o app quando passa dele. Isso não apaga login nem mensagens.
 - A transcrição roda no seu computador. O áudio é gravado numa pasta temporária, usado e apagado no fim.
 - Além do uso normal de WhatsApp e Telegram e dos scripts que você instalar, os downloads do app são os do **Preparar**: o whisper.cpp (no Linux, pelo git; no Windows, o binário pronto), o ffmpeg (só no Windows) e o modelo.
 
