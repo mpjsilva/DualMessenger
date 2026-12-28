@@ -14,6 +14,7 @@ const {
   nativeTheme,
   clipboard,
   Tray,
+  shell,
 } = require('electron');
 const { readJson, writeJsonAtomic } = require('./store');
 const { ScriptManager } = require('./motor');
@@ -25,7 +26,7 @@ const { ARQUIVO_ICONE, iconeDoApp } = require('./recursos');
 const { moverAba } = require('./abas');
 const { integrarSistema, ID_APP } = require('./sistema-linux');
 const { SERVICOS_COM_LISTA, scriptLerLista, scriptAbrirConversa } = require('./conversas');
-const { montarModelo } = require('./menu-contexto');
+const { montarModelo, ehHttp } = require('./menu-contexto');
 const { criarAtualizador } = require('./atualizador');
 const { LIMITE_CACHE_HTTP, limparCaches } = require('./cache-disco');
 
@@ -215,16 +216,24 @@ async function openAccount(accountId, selecionar = true) {
     else if (evento.message === '__DM_ZOOM__-') aplicarZoom(prefs.zoom - ZOOM_PASSO);
   });
   // Só o próprio serviço: a aba não navega para outros sites, nem por link nem por redirecionamento.
-  // Pop-ups do serviço (ex.: login, ligação) ficam na mesma conta; os demais são bloqueados.
+  // Pop-ups do serviço (ex.: login, ligação) ficam na mesma conta; links http(s) para fora abrem no
+  // navegador padrão. Outros protocolos seguem bloqueados: a mensagem poderia acionar outro programa.
+  const abrirFora = (url) => {
+    if (ehHttp(url)) shell.openExternal(url).catch(() => {});
+  };
   wc.setWindowOpenHandler(({ url }) => {
     if (sameDomain(url, service.domain)) openPopupInSameAccount(acc, url);
+    else abrirFora(url);
     return { action: 'deny' };
   });
-  const soDoServico = (event, url) => {
+  wc.on('will-navigate', (event, url) => {
+    if (sameDomain(url, service.domain)) return;
+    event.preventDefault();
+    abrirFora(url);
+  });
+  wc.on('will-redirect', (event, url) => {
     if (!sameDomain(url, service.domain)) event.preventDefault();
-  };
-  wc.on('will-navigate', soDoServico);
-  wc.on('will-redirect', soDoServico);
+  });
   // Botão direito: Copiar, Colar, Copiar imagem, links e correção ortográfica.
   wc.on('context-menu', (_event, params) => {
     const modelo = montarModelo(params, {
