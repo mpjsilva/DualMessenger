@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { montarModelo } = require('../src/menu-contexto');
+const { montarModelo, ehHttp } = require('../src/menu-contexto');
 
 const acoes = () => {
   const chamadas = [];
@@ -62,4 +62,12 @@ test('clique em área vazia ainda mostra um menu e não termina em separador', (
 test('rótulos começam com maiúscula', () => {
   const m = montarModelo({ isEditable: true, misspelledWord: 'x', dictionarySuggestions: [], linkURL: 'https://a.b', mediaType: 'image', srcURL: 'https://a.b/i.png' }, acoes());
   for (const r of rotulos(m).filter((l) => l !== 'Sem sugestões')) assert.match(r, /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/);
+});
+
+test('ehHttp: só http e https vão para o navegador padrão', () => {
+  assert.ok(ehHttp('https://exemplo.com/a?b=1&c=2'));
+  assert.ok(ehHttp('HTTP://exemplo.com'));
+  for (const url of ['file:///etc/passwd', 'mailto:a@exemplo.com', 'javascript:alert(1)', 'steam://run/1', 'about:blank', '', undefined]) {
+    assert.ok(!ehHttp(url), String(url));
+  }
 });
